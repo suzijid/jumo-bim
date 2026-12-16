@@ -7,6 +7,7 @@
 // Les valeurs sont celles du modèle (indicatives, ±2 à 5 cm sur un relevé).
 
 import { useEffect, useRef, useState, type ReactElement } from 'react'
+import { flushSync } from 'react-dom'
 import type { Command, ModelState } from '@permitzip/bim-kernel'
 
 export interface CotesBaieViewer {
@@ -100,7 +101,18 @@ export function CotesBaie({ viewer, model, elementId, submit, hint }: CotesBaieP
       frame = requestAnimationFrame(suivre)
     }
     frame = requestAnimationFrame(suivre)
-    return () => cancelAnimationFrame(frame)
+    // Dans la même image que le plan : redessiner à chaque mise à jour de la caméra, sans attendre.
+    const off = viewer.onCameraChange(() => {
+      try {
+        flushSync(() => setCamera((n) => n + 1))
+      } catch {
+        setCamera((n) => n + 1)
+      }
+    })
+    return () => {
+      cancelAnimationFrame(frame)
+      off()
+    }
   }, [viewer])
   useEffect(() => {
     setEdition(null)
