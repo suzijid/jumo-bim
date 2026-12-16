@@ -50,10 +50,10 @@ describe("PlanFootprintGrid near miss", () => {
     expect(grid.nearMiss({ x: 3.9, z: 0 }, 0.05, keepAll).hit).toBeNull();
   });
 
-  it("leaves out what the caller does not keep (clipped, hidden) and mesh bodies", () => {
+  it("leaves out what the caller does not keep (clipped, hidden); Jumo: finds a mesh body (door, wall) by its box", () => {
     const rec = box("rec", 0, 0, RECEPTACLE);
     expect(gridOf([rec]).nearMiss({ x: 0, z: 0 }, 0.5, () => false).hit).toBeNull();
-    expect(gridOf([{ ...rec, elementId: asElementId("door"), shape: "mesh" }]).nearMiss({ x: 0, z: 0 }, 0.5, keepAll).hit).toBeNull();
+    expect(gridOf([{ ...rec, elementId: asElementId("door"), shape: "mesh" }]).nearMiss({ x: 0, z: 0 }, 0.5, keepAll).hit?.elementId).toBe("door");
   });
 
   it("finds a sloped beam, drawn as a mesh, by the plan footprint it states", () => {

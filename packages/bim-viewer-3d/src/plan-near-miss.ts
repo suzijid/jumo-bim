@@ -104,8 +104,12 @@ export class PlanFootprintGrid {
 
   private entryOf(s: Solid): Entry | null {
     const stated = s.shape === "mesh" ? s.planFootprint : undefined;
-    if (s.shape === "mesh" && !stated) return null;
-    const [hx, hz] = stated ? [stated.halfLength, stated.halfWidth] : halfFootprint(s);
+    // Jumo : un mur ou une porte coupés par le plan de coupe ne renvoient aucun
+    // rayon (on vise d'en haut la face supérieure, coupée, puis l'intérieur du
+    // volume, vu de dos). Sans empreinte, on ne pouvait ni les survoler ni les
+    // sélectionner en plan : on prend leur boîte englobante, orientée par yaw.
+    if (s.shape === "mesh" && !stated && !s.size.every((v) => Number.isFinite(v) && v > 0)) return null;
+    const [hx, hz] = stated ? [stated.halfLength, stated.halfWidth] : s.shape === "mesh" ? [s.size[0] / 2, s.size[2] / 2] : halfFootprint(s);
     const yaw = stated ? stated.yaw : s.yaw;
     // The footprint's box in scene x / z, turned by yaw.
     const c = Math.abs(Math.cos(yaw));
