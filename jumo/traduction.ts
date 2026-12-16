@@ -5,7 +5,7 @@
 
 const MOTS: Record<string, string> = {
   // Barre du haut et ruban
-  'My models': 'Mes modèles', 'Ask AI': 'Demander à l\'IA', 'Connect an assistant': 'Connecter un assistant', 'Private copies': 'Copies privées',
+  'My models': 'Mes modèles', '← My models': '← Mes modèles', 'Ask AI': 'Demander à l\'IA', 'Connect an assistant': 'Connecter un assistant', 'Private copies': 'Copies privées',
   'Model': 'Modèle', 'Architecture': 'Architecture', 'Annotate': 'Annoter', 'Modify': 'Modifier', 'Views': 'Vues', 'Sheets': 'Planches',
   'Manage': 'Gérer', 'Disciplines': 'Métiers', 'Discipline': 'Métier', 'Saved': 'Enregistré', 'Find a tool': 'Chercher un outil',
   'Find a tool (/)': 'Chercher un outil (/)', 'Undo': 'Annuler', 'Redo': 'Rétablir', 'Open in full screen': 'Plein écran',
