@@ -4172,7 +4172,44 @@ export class ModelViewer3D {
       const inWall = this.pickPlanNearMiss(clientX, clientY, (id) => this.solidsById.get(id)?.[0]?.group !== "wall" && !this.isSeeThroughPick(id) && (!accept || accept(id)));
       if (inWall) return inWall;
     }
-    return found;
+    if (found || this.mode !== "plan") return found;
+    return this.pickDoorSwing(clientX, clientY, accept);
+  }
+
+  /**
+   * Jumo : en plan, un clic sur le battant ou l'arc d'une porte (dessinés dans
+   * la pièce, hors du mur) choisit la porte. On prend le carré que balaie le
+   * vantail, de chaque côté du mur, sur la largeur de la baie.
+   */
+  private pickDoorSwing(clientX: number, clientY: number, accept?: (elementId: string) => boolean): (Pick & { source: "native"; distance: number }) | null {
+    const elements = this.lastAuthored?.view.elements;
+    if (!elements || this.renderer.domElement.getBoundingClientRect().width === 0) return null;
+    this.raycaster.setFromCamera(this.ndc(clientX, clientY), this.ortho);
+    const o = this.raycaster.ray.origin;
+    const at = sceneToKernel({ x: o.x, z: o.z });
+    let best: { id: string; area: number } | null = null;
+    for (const el of Object.values(elements)) {
+      if (el?.kind !== "opening" || el.openingType !== "door" || this.hiddenElements.has(el.id) || !this.solidsById.has(el.id)) continue;
+      if (accept && !accept(el.id)) continue;
+      const host = elements[el.hostId];
+      if (host?.kind !== "wall") continue;
+      const dx = host.end.x - host.start.x;
+      const dy = host.end.y - host.start.y;
+      const len = Math.hypot(dx, dy);
+      if (len < 1e-6) continue;
+      const ux = dx / len;
+      const uy = dy / len;
+      const rx = at.x - el.position.x;
+      const ry = at.y - el.position.y;
+      const along = rx * ux + ry * uy;
+      const across = -rx * uy + ry * ux;
+      if (Math.abs(along) > el.width / 2 || Math.abs(across) > el.width + host.thickness / 2) continue;
+      const area = el.width * el.width;
+      if (!best || area < best.area) best = { id: el.id, area };
+    }
+    if (!best) return null;
+    const point = new THREE.Vector3(o.x, 0, o.z);
+    return { source: "native", elementId: asElementId(best.id), point, distance: this.ortho.position.distanceTo(point) };
   }
 
   /** Drawn see-through over the model, so it loses a pick to anything solid under the pointer. */
