@@ -21,12 +21,12 @@ import { createDemoFirmParts } from './local-firm-parts'
 import { createDemoDrawingSets } from './local-drawing-sets'
 import { createDemoReferenceUnderlays } from './quantity-reference'
 import { registerOptInAddOns } from './opt-in-addons'
+import { JUMO_THEME } from '../../../jumo/theme'
 
 registerOptInAddOns()
 
-const THEME: MutinyThemeOverrides = {
-  brand: { logoUrl: '/assets/bim-ui/mutiny-logo.png', iconUrl: '/assets/bim-ui/mutiny-icon.svg' },
-}
+// Jumo : thème et marque Jumo à la place de ceux de MutinyBIM.
+const THEME: MutinyThemeOverrides = JUMO_THEME
 
 const callback = readNativeCallback()
 const userName = new URLSearchParams(location.search).get('name') ?? 'You'

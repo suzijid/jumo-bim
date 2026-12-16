@@ -21,6 +21,7 @@ registerOptInAddOns()
 import { AiError, ask, providerName, readAiSettings } from './ai'
 import { ApprovalNotices } from './ApprovalNotices'
 import { Reviews, type ActiveCopy, type ReviewComparisonSession } from './Reviews'
+import { JUMO_THEME } from '../../../jumo/theme'
 
 interface PageData {
   readonly modelId: string
@@ -62,9 +63,8 @@ function readPageData(): PageData {
 }
 
 const data = readPageData()
-const THEME: MutinyThemeOverrides = {
-  brand: { logoUrl: '/assets/bim-ui/mutiny-logo.png', iconUrl: '/assets/bim-ui/mutiny-icon.svg' },
-}
+// Jumo : thème et marque Jumo à la place de ceux de MutinyBIM.
+const THEME: MutinyThemeOverrides = JUMO_THEME
 const params = new URLSearchParams(window.location.search)
 const viewParam = params.get('view')
 const initialView: BuildingModelView = viewParam === '3d' || viewParam === 'sheet' ? viewParam : 'plan'
@@ -79,7 +79,7 @@ const localHost = createLocalEditorHost({
 const host = {
   ...localHost,
   shell: createLocalShellHost({ connectAgentHref: '/connect' }),
-  capabilities: { ...localHost.capabilities, hostName: 'MutinyBIM' },
+  capabilities: { ...localHost.capabilities, hostName: 'Jumo' },
 }
 
 /** The theme choice is kept in the account, so the model list and the editor agree. */

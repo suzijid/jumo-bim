@@ -38,6 +38,8 @@ import { createDemoModel, createPlacedDemoModel } from "@permitzip/bim-pack-mech
 import { captureSnapshot, issueFromSnapshot, renderSheetPdf } from "@permitzip/bim-sheets";
 import { InMemoryBranchHost, kernelScheduleEvaluator, type SyncHub } from "@permitzip/bim-sync";
 import { seedShowcaseCopies } from "./showcase-copies";
+import { readFileSync } from "node:fs";
+import { parseModelFile } from "../../bim-cli/src/model-file";
 import { DevProposalQueue, seedShowcaseProposals, type EnqueueProposalInput } from "./showcase-proposals";
 import { installFirstPartyAddOns } from "@permitzip/bim-first-party";
 import { createShowcaseDemoModel } from "@permitzip/bim-first-party/seed";
@@ -111,8 +113,11 @@ function firmPartsDemo(id: "firm-parts-a" | "firm-parts-b"): ModelState {
 const optInAddOns = await loadLocalOptInAddOns();
 if (optInAddOns.length) installOptInPacks(optInAddOns);
 
+// Jumo : ouvre un fichier modèle (un relevé importé) au lieu d'une démo.
 const startingModel =
-  process.env.BIM_DEV_MODEL === "showcase"
+  process.env.JUMO_MODEL_FILE
+    ? parseModelFile(readFileSync(process.env.JUMO_MODEL_FILE, "utf8"), process.env.JUMO_MODEL_FILE)
+    : process.env.BIM_DEV_MODEL === "showcase"
     ? createShowcaseDemoModel("showcase-demo", { optIn: optInAddOns, ...(process.env.BIM_DEV_UNITS === "metric" ? { unitSystem: "metric" as const } : {}) })
     : process.env.BIM_DEV_MODEL === "arch-overhaul"
       ? createArchOverhaulDemoModel("arch-overhaul-demo")

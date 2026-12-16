@@ -1,0 +1,1176 @@
+{
+  "modelId": "appartement-exemple",
+  "revision": 1,
+  "elements": {
+    "level-1": {
+      "id": "level-1",
+      "kind": "level",
+      "version": 0,
+      "authoredRev": {},
+      "partition": {
+        "level": "*",
+        "zone": "*",
+        "discipline": "architecture"
+      },
+      "name": "Level 1",
+      "elevationMm": 0
+    },
+    "wall-503b81a8fc0028a2-1": {
+      "id": "wall-503b81a8fc0028a2-1",
+      "version": 1,
+      "authoredRev": {},
+      "kind": "wall",
+      "start": {
+        "x": 3687,
+        "y": 3151
+      },
+      "end": {
+        "x": 3687,
+        "y": -1395
+      },
+      "thickness": 100,
+      "height": 2440,
+      "wallType": "Wall",
+      "placement": {
+        "kind": "line",
+        "levelId": "level-1",
+        "start": {
+          "x": 3687,
+          "y": 3151
+        },
+        "end": {
+          "x": 3687,
+          "y": -1395
+        },
+        "startOffsetMm": 0,
+        "endOffsetMm": 0,
+        "lateral": "center",
+        "vertical": "bottom"
+      },
+      "classId": "arch.wall",
+      "classSource": "recognised",
+      "partition": {
+        "level": "Level 1",
+        "zone": "Z1",
+        "discipline": "architecture"
+      },
+      "schemaVersion": 2
+    },
+    "window-35cc1f55094849ec": {
+      "id": "window-35cc1f55094849ec",
+      "version": 1,
+      "authoredRev": {},
+      "partition": {
+        "level": "Level 1",
+        "zone": "Z1",
+        "discipline": "architecture"
+      },
+      "kind": "opening",
+      "openingType": "window",
+      "mark": "F1",
+      "hostId": "wall-503b81a8fc0028a2-1",
+      "offset": 3866,
+      "width": 892,
+      "height": 900,
+      "position": {
+        "x": 3687,
+        "y": -715
+      },
+      "values": {
+        "opening.sill_mm": 1212
+      },
+      "classId": "arch.window",
+      "classSource": "recognised",
+      "schemaVersion": 2
+    },
+    "wall-f6938d991dd05caf-1": {
+      "id": "wall-f6938d991dd05caf-1",
+      "version": 1,
+      "authoredRev": {},
+      "kind": "wall",
+      "start": {
+        "x": 3687,
+        "y": -1395
+      },
+      "end": {
+        "x": 239,
+        "y": -1395
+      },
+      "thickness": 100,
+      "height": 2440,
+      "wallType": "Wall",
+      "placement": {
+        "kind": "line",
+        "levelId": "level-1",
+        "start": {
+          "x": 3687,
+          "y": -1395
+        },
+        "end": {
+          "x": 239,
+          "y": -1395
+        },
+        "startOffsetMm": 0,
+        "endOffsetMm": 0,
+        "lateral": "center",
+        "vertical": "bottom"
+      },
+      "classId": "arch.wall",
+      "classSource": "recognised",
+      "partition": {
+        "level": "Level 1",
+        "zone": "Z1",
+        "discipline": "architecture"
+      },
+      "schemaVersion": 2
+    },
+    "wall-c878d0d7b9a23459-1": {
+      "id": "wall-c878d0d7b9a23459-1",
+      "version": 1,
+      "authoredRev": {},
+      "kind": "wall",
+      "start": {
+        "x": 239,
+        "y": 3151
+      },
+      "end": {
+        "x": 3687,
+        "y": 3151
+      },
+      "thickness": 100,
+      "height": 2440,
+      "wallType": "Wall",
+      "placement": {
+        "kind": "line",
+        "levelId": "level-1",
+        "start": {
+          "x": 239,
+          "y": 3151
+        },
+        "end": {
+          "x": 3687,
+          "y": 3151
+        },
+        "startOffsetMm": 0,
+        "endOffsetMm": 0,
+        "lateral": "center",
+        "vertical": "bottom"
+      },
+      "classId": "arch.wall",
+      "classSource": "recognised",
+      "partition": {
+        "level": "Level 1",
+        "zone": "Z1",
+        "discipline": "architecture"
+      },
+      "schemaVersion": 2
+    },
+    "window-456c3716328307ba": {
+      "id": "window-456c3716328307ba",
+      "version": 1,
+      "authoredRev": {},
+      "partition": {
+        "level": "Level 1",
+        "zone": "Z1",
+        "discipline": "architecture"
+      },
+      "kind": "opening",
+      "openingType": "window",
+      "mark": "F2",
+      "hostId": "wall-c878d0d7b9a23459-1",
+      "offset": 825,
+      "width": 905,
+      "height": 907,
+      "position": {
+        "x": 1064,
+        "y": 3151
+      },
+      "values": {
+        "opening.sill_mm": 1217.5
+      },
+      "classId": "arch.window",
+      "classSource": "recognised",
+      "schemaVersion": 2
+    },
+    "wall-6a31640a704a757a-1": {
+      "id": "wall-6a31640a704a757a-1",
+      "version": 1,
+      "authoredRev": {},
+      "kind": "wall",
+      "start": {
+        "x": -3659,
+        "y": 3151
+      },
+      "end": {
+        "x": -407,
+        "y": 3151
+      },
+      "thickness": 100,
+      "height": 2440,
+      "wallType": "Wall",
+      "placement": {
+        "kind": "line",
+        "levelId": "level-1",
+        "start": {
+          "x": -3659,
+          "y": 3151
+        },
+        "end": {
+          "x": -407,
+          "y": 3151
+        },
+        "startOffsetMm": 0,
+        "endOffsetMm": 0,
+        "lateral": "center",
+        "vertical": "bottom"
+      },
+      "classId": "arch.wall",
+      "classSource": "recognised",
+      "partition": {
+        "level": "Level 1",
+        "zone": "Z1",
+        "discipline": "architecture"
+      },
+      "schemaVersion": 2
+    },
+    "window-ee9c163fbab0058d": {
+      "id": "window-ee9c163fbab0058d",
+      "version": 1,
+      "authoredRev": {},
+      "partition": {
+        "level": "Level 1",
+        "zone": "Z1",
+        "discipline": "architecture"
+      },
+      "kind": "opening",
+      "openingType": "window",
+      "mark": "F3",
+      "hostId": "wall-6a31640a704a757a-1",
+      "offset": 2441,
+      "width": 841,
+      "height": 854,
+      "position": {
+        "x": -1218,
+        "y": 3151
+      },
+      "values": {
+        "opening.sill_mm": 1246
+      },
+      "classId": "arch.window",
+      "classSource": "recognised",
+      "schemaVersion": 2
+    },
+    "wall-3b84c1b477f9a7ae-1": {
+      "id": "wall-3b84c1b477f9a7ae-1",
+      "version": 1,
+      "authoredRev": {},
+      "kind": "wall",
+      "start": {
+        "x": 239,
+        "y": -1395
+      },
+      "end": {
+        "x": 239,
+        "y": -3209
+      },
+      "thickness": 100,
+      "height": 2440,
+      "wallType": "Wall",
+      "placement": {
+        "kind": "line",
+        "levelId": "level-1",
+        "start": {
+          "x": 239,
+          "y": -1395
+        },
+        "end": {
+          "x": 239,
+          "y": -3209
+        },
+        "startOffsetMm": 0,
+        "endOffsetMm": 0,
+        "lateral": "center",
+        "vertical": "bottom"
+      },
+      "classId": "arch.wall",
+      "classSource": "recognised",
+      "partition": {
+        "level": "Level 1",
+        "zone": "Z1",
+        "discipline": "architecture"
+      },
+      "schemaVersion": 2
+    },
+    "door-a1c5481b54cb6b56": {
+      "id": "door-a1c5481b54cb6b56",
+      "version": 1,
+      "authoredRev": {},
+      "partition": {
+        "level": "Level 1",
+        "zone": "Z1",
+        "discipline": "architecture"
+      },
+      "kind": "opening",
+      "openingType": "door",
+      "mark": "P1",
+      "hostId": "wall-3b84c1b477f9a7ae-1",
+      "offset": 449,
+      "width": 724,
+      "height": 2035,
+      "position": {
+        "x": 239,
+        "y": -1844
+      },
+      "classId": "arch.door",
+      "classSource": "recognised",
+      "schemaVersion": 2
+    },
+    "wall-bdac0de7f2319e4b-1": {
+      "id": "wall-bdac0de7f2319e4b-1",
+      "version": 1,
+      "authoredRev": {},
+      "kind": "wall",
+      "start": {
+        "x": -1835,
+        "y": -2389
+      },
+      "end": {
+        "x": -3659,
+        "y": -2389
+      },
+      "thickness": 100,
+      "height": 2440,
+      "wallType": "Wall",
+      "placement": {
+        "kind": "line",
+        "levelId": "level-1",
+        "start": {
+          "x": -1835,
+          "y": -2389
+        },
+        "end": {
+          "x": -3659,
+          "y": -2389
+        },
+        "startOffsetMm": 0,
+        "endOffsetMm": 0,
+        "lateral": "center",
+        "vertical": "bottom"
+      },
+      "classId": "arch.wall",
+      "classSource": "recognised",
+      "partition": {
+        "level": "Level 1",
+        "zone": "Z1",
+        "discipline": "architecture"
+      },
+      "schemaVersion": 2
+    },
+    "wall-aca53ccad8e920d8-1": {
+      "id": "wall-aca53ccad8e920d8-1",
+      "version": 1,
+      "authoredRev": {},
+      "kind": "wall",
+      "start": {
+        "x": 548,
+        "y": -3209
+      },
+      "end": {
+        "x": 239,
+        "y": -3209
+      },
+      "thickness": 100,
+      "height": 2440,
+      "wallType": "Wall",
+      "placement": {
+        "kind": "line",
+        "levelId": "level-1",
+        "start": {
+          "x": 548,
+          "y": -3209
+        },
+        "end": {
+          "x": 239,
+          "y": -3209
+        },
+        "startOffsetMm": 0,
+        "endOffsetMm": 0,
+        "lateral": "center",
+        "vertical": "bottom"
+      },
+      "classId": "arch.wall",
+      "classSource": "recognised",
+      "partition": {
+        "level": "Level 1",
+        "zone": "Z1",
+        "discipline": "architecture"
+      },
+      "schemaVersion": 2
+    },
+    "wall-d68ab22b10fb622d-1": {
+      "id": "wall-d68ab22b10fb622d-1",
+      "version": 1,
+      "authoredRev": {},
+      "kind": "wall",
+      "start": {
+        "x": -1835,
+        "y": -2079
+      },
+      "end": {
+        "x": -1835,
+        "y": -2389
+      },
+      "thickness": 100,
+      "height": 2440,
+      "wallType": "Wall",
+      "placement": {
+        "kind": "line",
+        "levelId": "level-1",
+        "start": {
+          "x": -1835,
+          "y": -2079
+        },
+        "end": {
+          "x": -1835,
+          "y": -2389
+        },
+        "startOffsetMm": 0,
+        "endOffsetMm": 0,
+        "lateral": "center",
+        "vertical": "bottom"
+      },
+      "classId": "arch.wall",
+      "classSource": "recognised",
+      "partition": {
+        "level": "Level 1",
+        "zone": "Z1",
+        "discipline": "architecture"
+      },
+      "schemaVersion": 2
+    },
+    "wall-dc69ccd60ce08a01-1": {
+      "id": "wall-dc69ccd60ce08a01-1",
+      "version": 1,
+      "authoredRev": {},
+      "kind": "wall",
+      "start": {
+        "x": -1008,
+        "y": -3112
+      },
+      "end": {
+        "x": -1835,
+        "y": -3112
+      },
+      "thickness": 100,
+      "height": 2440,
+      "wallType": "Wall",
+      "placement": {
+        "kind": "line",
+        "levelId": "level-1",
+        "start": {
+          "x": -1008,
+          "y": -3112
+        },
+        "end": {
+          "x": -1835,
+          "y": -3112
+        },
+        "startOffsetMm": 0,
+        "endOffsetMm": 0,
+        "lateral": "center",
+        "vertical": "bottom"
+      },
+      "classId": "arch.wall",
+      "classSource": "recognised",
+      "partition": {
+        "level": "Level 1",
+        "zone": "Z1",
+        "discipline": "architecture"
+      },
+      "schemaVersion": 2
+    },
+    "wall-294efea30e21abea-1": {
+      "id": "wall-294efea30e21abea-1",
+      "version": 1,
+      "authoredRev": {},
+      "kind": "wall",
+      "start": {
+        "x": 239,
+        "y": 3151
+      },
+      "end": {
+        "x": 239,
+        "y": 1617
+      },
+      "thickness": 100,
+      "height": 2440,
+      "wallType": "Wall",
+      "placement": {
+        "kind": "line",
+        "levelId": "level-1",
+        "start": {
+          "x": 239,
+          "y": 3151
+        },
+        "end": {
+          "x": 239,
+          "y": 1617
+        },
+        "startOffsetMm": 0,
+        "endOffsetMm": 0,
+        "lateral": "center",
+        "vertical": "bottom"
+      },
+      "classId": "arch.wall",
+      "classSource": "recognised",
+      "partition": {
+        "level": "Level 1",
+        "zone": "Z1",
+        "discipline": "architecture"
+      },
+      "schemaVersion": 2
+    },
+    "wall-8b8c9f467d7970bc-1": {
+      "id": "wall-8b8c9f467d7970bc-1",
+      "version": 1,
+      "authoredRev": {},
+      "kind": "wall",
+      "start": {
+        "x": -407,
+        "y": 3151
+      },
+      "end": {
+        "x": -407,
+        "y": 1617
+      },
+      "thickness": 100,
+      "height": 2440,
+      "wallType": "Wall",
+      "placement": {
+        "kind": "line",
+        "levelId": "level-1",
+        "start": {
+          "x": -407,
+          "y": 3151
+        },
+        "end": {
+          "x": -407,
+          "y": 1617
+        },
+        "startOffsetMm": 0,
+        "endOffsetMm": 0,
+        "lateral": "center",
+        "vertical": "bottom"
+      },
+      "classId": "arch.wall",
+      "classSource": "recognised",
+      "partition": {
+        "level": "Level 1",
+        "zone": "Z1",
+        "discipline": "architecture"
+      },
+      "schemaVersion": 2
+    },
+    "wall-a9156aaf861d2f26-1": {
+      "id": "wall-a9156aaf861d2f26-1",
+      "version": 1,
+      "authoredRev": {},
+      "kind": "wall",
+      "start": {
+        "x": -1008,
+        "y": 1617
+      },
+      "end": {
+        "x": -407,
+        "y": 1617
+      },
+      "thickness": 100,
+      "height": 2440,
+      "wallType": "Wall",
+      "placement": {
+        "kind": "line",
+        "levelId": "level-1",
+        "start": {
+          "x": -1008,
+          "y": 1617
+        },
+        "end": {
+          "x": -407,
+          "y": 1617
+        },
+        "startOffsetMm": 0,
+        "endOffsetMm": 0,
+        "lateral": "center",
+        "vertical": "bottom"
+      },
+      "classId": "arch.wall",
+      "classSource": "recognised",
+      "partition": {
+        "level": "Level 1",
+        "zone": "Z1",
+        "discipline": "architecture"
+      },
+      "schemaVersion": 2
+    },
+    "wall-cc1a3aaadc6f73a9-1": {
+      "id": "wall-cc1a3aaadc6f73a9-1",
+      "version": 1,
+      "authoredRev": {},
+      "kind": "wall",
+      "start": {
+        "x": -407,
+        "y": 1617
+      },
+      "end": {
+        "x": 239,
+        "y": 1617
+      },
+      "thickness": 100,
+      "height": 2440,
+      "wallType": "Wall",
+      "placement": {
+        "kind": "line",
+        "levelId": "level-1",
+        "start": {
+          "x": -407,
+          "y": 1617
+        },
+        "end": {
+          "x": 239,
+          "y": 1617
+        },
+        "startOffsetMm": 0,
+        "endOffsetMm": 0,
+        "lateral": "center",
+        "vertical": "bottom"
+      },
+      "classId": "arch.wall",
+      "classSource": "recognised",
+      "partition": {
+        "level": "Level 1",
+        "zone": "Z1",
+        "discipline": "architecture"
+      },
+      "schemaVersion": 2
+    },
+    "wall-3d8404367e2fd3f5-1": {
+      "id": "wall-3d8404367e2fd3f5-1",
+      "version": 1,
+      "authoredRev": {},
+      "kind": "wall",
+      "start": {
+        "x": -1008,
+        "y": -2079
+      },
+      "end": {
+        "x": -1008,
+        "y": -514
+      },
+      "thickness": 100,
+      "height": 2440,
+      "wallType": "Wall",
+      "placement": {
+        "kind": "line",
+        "levelId": "level-1",
+        "start": {
+          "x": -1008,
+          "y": -2079
+        },
+        "end": {
+          "x": -1008,
+          "y": -514
+        },
+        "startOffsetMm": 0,
+        "endOffsetMm": 0,
+        "lateral": "center",
+        "vertical": "bottom"
+      },
+      "classId": "arch.wall",
+      "classSource": "recognised",
+      "partition": {
+        "level": "Level 1",
+        "zone": "Z1",
+        "discipline": "architecture"
+      },
+      "schemaVersion": 2
+    },
+    "wall-ed62e230d229471d-1": {
+      "id": "wall-ed62e230d229471d-1",
+      "version": 1,
+      "authoredRev": {},
+      "kind": "wall",
+      "start": {
+        "x": -1008,
+        "y": -3112
+      },
+      "end": {
+        "x": -1008,
+        "y": -2079
+      },
+      "thickness": 100,
+      "height": 2440,
+      "wallType": "Wall",
+      "placement": {
+        "kind": "line",
+        "levelId": "level-1",
+        "start": {
+          "x": -1008,
+          "y": -3112
+        },
+        "end": {
+          "x": -1008,
+          "y": -2079
+        },
+        "startOffsetMm": 0,
+        "endOffsetMm": 0,
+        "lateral": "center",
+        "vertical": "bottom"
+      },
+      "classId": "arch.wall",
+      "classSource": "recognised",
+      "partition": {
+        "level": "Level 1",
+        "zone": "Z1",
+        "discipline": "architecture"
+      },
+      "schemaVersion": 2
+    },
+    "wall-0543cc39c4515171-1": {
+      "id": "wall-0543cc39c4515171-1",
+      "version": 1,
+      "authoredRev": {},
+      "kind": "wall",
+      "start": {
+        "x": -1008,
+        "y": -2079
+      },
+      "end": {
+        "x": -1835,
+        "y": -2079
+      },
+      "thickness": 100,
+      "height": 2440,
+      "wallType": "Wall",
+      "placement": {
+        "kind": "line",
+        "levelId": "level-1",
+        "start": {
+          "x": -1008,
+          "y": -2079
+        },
+        "end": {
+          "x": -1835,
+          "y": -2079
+        },
+        "startOffsetMm": 0,
+        "endOffsetMm": 0,
+        "lateral": "center",
+        "vertical": "bottom"
+      },
+      "classId": "arch.wall",
+      "classSource": "recognised",
+      "partition": {
+        "level": "Level 1",
+        "zone": "Z1",
+        "discipline": "architecture"
+      },
+      "schemaVersion": 2
+    },
+    "wall-0f1c6248470c502f-1": {
+      "id": "wall-0f1c6248470c502f-1",
+      "version": 1,
+      "authoredRev": {},
+      "kind": "wall",
+      "start": {
+        "x": -3659,
+        "y": -2389
+      },
+      "end": {
+        "x": -3659,
+        "y": 3151
+      },
+      "thickness": 100,
+      "height": 2440,
+      "wallType": "Wall",
+      "placement": {
+        "kind": "line",
+        "levelId": "level-1",
+        "start": {
+          "x": -3659,
+          "y": -2389
+        },
+        "end": {
+          "x": -3659,
+          "y": 3151
+        },
+        "startOffsetMm": 0,
+        "endOffsetMm": 0,
+        "lateral": "center",
+        "vertical": "bottom"
+      },
+      "classId": "arch.wall",
+      "classSource": "recognised",
+      "partition": {
+        "level": "Level 1",
+        "zone": "Z1",
+        "discipline": "architecture"
+      },
+      "schemaVersion": 2
+    },
+    "window-df4e31e143279d57": {
+      "id": "window-df4e31e143279d57",
+      "version": 1,
+      "authoredRev": {},
+      "partition": {
+        "level": "Level 1",
+        "zone": "Z1",
+        "discipline": "architecture"
+      },
+      "kind": "opening",
+      "openingType": "window",
+      "mark": "F4",
+      "hostId": "wall-0f1c6248470c502f-1",
+      "offset": 3966,
+      "width": 929,
+      "height": 789,
+      "position": {
+        "x": -3659,
+        "y": 1577
+      },
+      "values": {
+        "opening.sill_mm": 1289.5
+      },
+      "classId": "arch.window",
+      "classSource": "recognised",
+      "schemaVersion": 2
+    },
+    "wall-ba6bf3e4e2d5b73b-1": {
+      "id": "wall-ba6bf3e4e2d5b73b-1",
+      "version": 1,
+      "authoredRev": {},
+      "kind": "wall",
+      "start": {
+        "x": 239,
+        "y": 1617
+      },
+      "end": {
+        "x": 239,
+        "y": -1395
+      },
+      "thickness": 100,
+      "height": 2440,
+      "wallType": "Wall",
+      "placement": {
+        "kind": "line",
+        "levelId": "level-1",
+        "start": {
+          "x": 239,
+          "y": 1617
+        },
+        "end": {
+          "x": 239,
+          "y": -1395
+        },
+        "startOffsetMm": 0,
+        "endOffsetMm": 0,
+        "lateral": "center",
+        "vertical": "bottom"
+      },
+      "classId": "arch.wall",
+      "classSource": "recognised",
+      "partition": {
+        "level": "Level 1",
+        "zone": "Z1",
+        "discipline": "architecture"
+      },
+      "schemaVersion": 2
+    },
+    "door-7078980ca4d3b71f": {
+      "id": "door-7078980ca4d3b71f",
+      "version": 1,
+      "authoredRev": {},
+      "partition": {
+        "level": "Level 1",
+        "zone": "Z1",
+        "discipline": "architecture"
+      },
+      "kind": "opening",
+      "openingType": "door",
+      "mark": "P2",
+      "hostId": "wall-ba6bf3e4e2d5b73b-1",
+      "offset": 2572,
+      "width": 634,
+      "height": 2040,
+      "position": {
+        "x": 239,
+        "y": -955
+      },
+      "classId": "arch.door",
+      "classSource": "recognised",
+      "schemaVersion": 2
+    },
+    "wall-667460062e9f1ef6-1": {
+      "id": "wall-667460062e9f1ef6-1",
+      "version": 1,
+      "authoredRev": {},
+      "kind": "wall",
+      "start": {
+        "x": -1008,
+        "y": -514
+      },
+      "end": {
+        "x": -3659,
+        "y": -514
+      },
+      "thickness": 100,
+      "height": 2440,
+      "wallType": "Wall",
+      "placement": {
+        "kind": "line",
+        "levelId": "level-1",
+        "start": {
+          "x": -1008,
+          "y": -514
+        },
+        "end": {
+          "x": -3659,
+          "y": -514
+        },
+        "startOffsetMm": 0,
+        "endOffsetMm": 0,
+        "lateral": "center",
+        "vertical": "bottom"
+      },
+      "classId": "arch.wall",
+      "classSource": "recognised",
+      "partition": {
+        "level": "Level 1",
+        "zone": "Z1",
+        "discipline": "architecture"
+      },
+      "schemaVersion": 2
+    },
+    "door-1a1578d9d2a4ea82": {
+      "id": "door-1a1578d9d2a4ea82",
+      "version": 1,
+      "authoredRev": {},
+      "partition": {
+        "level": "Level 1",
+        "zone": "Z1",
+        "discipline": "architecture"
+      },
+      "kind": "opening",
+      "openingType": "door",
+      "mark": "P3",
+      "hostId": "wall-667460062e9f1ef6-1",
+      "offset": 2112,
+      "width": 751,
+      "height": 2079,
+      "position": {
+        "x": -3120,
+        "y": -514
+      },
+      "classId": "arch.door",
+      "classSource": "recognised",
+      "schemaVersion": 2
+    },
+    "wall-227790c15eccf0de-1": {
+      "id": "wall-227790c15eccf0de-1",
+      "version": 1,
+      "authoredRev": {},
+      "kind": "wall",
+      "start": {
+        "x": -1008,
+        "y": -514
+      },
+      "end": {
+        "x": -1008,
+        "y": 1617
+      },
+      "thickness": 100,
+      "height": 2440,
+      "wallType": "Wall",
+      "placement": {
+        "kind": "line",
+        "levelId": "level-1",
+        "start": {
+          "x": -1008,
+          "y": -514
+        },
+        "end": {
+          "x": -1008,
+          "y": 1617
+        },
+        "startOffsetMm": 0,
+        "endOffsetMm": 0,
+        "lateral": "center",
+        "vertical": "bottom"
+      },
+      "classId": "arch.wall",
+      "classSource": "recognised",
+      "partition": {
+        "level": "Level 1",
+        "zone": "Z1",
+        "discipline": "architecture"
+      },
+      "schemaVersion": 2
+    },
+    "door-377e1b1f64f45ab3": {
+      "id": "door-377e1b1f64f45ab3",
+      "version": 1,
+      "authoredRev": {},
+      "partition": {
+        "level": "Level 1",
+        "zone": "Z1",
+        "discipline": "architecture"
+      },
+      "kind": "opening",
+      "openingType": "door",
+      "mark": "P4",
+      "hostId": "wall-227790c15eccf0de-1",
+      "offset": 587,
+      "width": 730,
+      "height": 2046,
+      "position": {
+        "x": -1008,
+        "y": 73
+      },
+      "classId": "arch.door",
+      "classSource": "recognised",
+      "schemaVersion": 2
+    },
+    "room-7d95c2aaa8ec4dd5": {
+      "version": 1,
+      "authoredRev": {},
+      "partition": {
+        "level": "Level 1",
+        "zone": "Z1",
+        "discipline": "architecture"
+      },
+      "id": "room-7d95c2aaa8ec4dd5",
+      "kind": "room",
+      "number": "1",
+      "name": "Chambre 1",
+      "outline": [
+        {
+          "x": 3687,
+          "y": 3151
+        },
+        {
+          "x": 3687,
+          "y": -1395
+        },
+        {
+          "x": 239,
+          "y": -1395
+        },
+        {
+          "x": 239,
+          "y": 1617
+        },
+        {
+          "x": 239,
+          "y": 3151
+        }
+      ],
+      "areaSqM": 15.67,
+      "classId": "arch.room",
+      "classSource": "recognised",
+      "schemaVersion": 2
+    },
+    "room-86bf3edc132b31b4": {
+      "version": 1,
+      "authoredRev": {},
+      "partition": {
+        "level": "Level 1",
+        "zone": "Z1",
+        "discipline": "architecture"
+      },
+      "id": "room-86bf3edc132b31b4",
+      "kind": "room",
+      "number": "2",
+      "name": "Chambre 2",
+      "outline": [
+        {
+          "x": -3659,
+          "y": 3151
+        },
+        {
+          "x": -407,
+          "y": 3151
+        },
+        {
+          "x": -407,
+          "y": 1617
+        },
+        {
+          "x": -1008,
+          "y": 1617
+        },
+        {
+          "x": -1008,
+          "y": -514
+        },
+        {
+          "x": -3659,
+          "y": -514
+        }
+      ],
+      "areaSqM": 10.64,
+      "classId": "arch.room",
+      "classSource": "recognised",
+      "schemaVersion": 2
+    },
+    "room-07f17052506c07b2": {
+      "version": 1,
+      "authoredRev": {},
+      "partition": {
+        "level": "Level 1",
+        "zone": "Z1",
+        "discipline": "architecture"
+      },
+      "id": "room-07f17052506c07b2",
+      "kind": "room",
+      "number": "3",
+      "name": "Salle de bain",
+      "outline": [
+        {
+          "x": -1835,
+          "y": -2389
+        },
+        {
+          "x": -3659,
+          "y": -2389
+        },
+        {
+          "x": -3659,
+          "y": -514
+        },
+        {
+          "x": -1008,
+          "y": -514
+        },
+        {
+          "x": -1008,
+          "y": -2079
+        },
+        {
+          "x": -1835,
+          "y": -2079
+        }
+      ],
+      "areaSqM": 4.71,
+      "classId": "arch.room",
+      "classSource": "recognised",
+      "schemaVersion": 2
+    }
+  },
+  "connections": [],
+  "settings": {
+    "minStraightMm": 150,
+    "tapEndClearanceMm": 300,
+    "minTapSpacingMm": 600,
+    "connectorToleranceMm": 0.5,
+    "unitSystem": "metric"
+  }
+}
