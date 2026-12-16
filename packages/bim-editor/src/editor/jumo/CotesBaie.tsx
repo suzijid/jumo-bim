@@ -82,6 +82,7 @@ export function CotesBaie({ viewer, model, elementId, submit, hint }: CotesBaieP
   const [, setCamera] = useState(0)
   const [edition, setEdition] = useState<{ readonly cle: Cote['cle']; readonly texte: string } | null>(null)
   const champ = useRef<HTMLInputElement | null>(null)
+  const cadre = useRef<HTMLDivElement | null>(null)
   useEffect(() => {
     let frame = 0
     const off = viewer.onCameraChange(() => {
@@ -93,7 +94,10 @@ export function CotesBaie({ viewer, model, elementId, submit, hint }: CotesBaieP
       off()
     }
   }, [viewer])
-  useEffect(() => setEdition(null), [elementId])
+  useEffect(() => {
+    setEdition(null)
+    setCamera((n) => n + 1)
+  }, [elementId])
   useEffect(() => {
     if (edition) champ.current?.select()
   }, [edition?.cle])
@@ -166,7 +170,27 @@ export function CotesBaie({ viewer, model, elementId, submit, hint }: CotesBaieP
         <path d={`${coche(pa)} ${coche(pb)}`} stroke="currentColor" strokeWidth={1.4} />
       </g>,
     )
-    const m = { x: (pa.x + pb.x) / 2, y: (pa.y + pb.y) / 2 }
+    // L'étiquette se met au milieu de la partie visible de la cote, jamais hors du plan.
+    const W = cadre.current?.clientWidth ?? 0
+    const H = cadre.current?.clientHeight ?? 0
+    let t0 = 0
+    let t1 = 1
+    if (W > 0 && H > 0) {
+      const bord = 36
+      for (const [p0, d, lo, hi] of [[pa.x, pb.x - pa.x, bord, W - bord], [pa.y, pb.y - pa.y, 14, H - 14]] as const) {
+        if (Math.abs(d) < 1e-9) {
+          if (p0 < lo || p0 > hi) t1 = -1
+          continue
+        }
+        const ta = (lo - p0) / d
+        const tb = (hi - p0) / d
+        t0 = Math.max(t0, Math.min(ta, tb))
+        t1 = Math.min(t1, Math.max(ta, tb))
+      }
+    }
+    if (t1 < t0) continue
+    const tm = (t0 + t1) / 2
+    const m = { x: pa.x + (pb.x - pa.x) * tm, y: pa.y + (pb.y - pa.y) * tm }
     const ouvert = edition?.cle === c.cle
     etiquettes.push(
       ouvert ? (
@@ -206,8 +230,8 @@ export function CotesBaie({ viewer, model, elementId, submit, hint }: CotesBaieP
   }
   if (traits.length === 0) return null
   return (
-    <div className="pointer-events-none absolute inset-0" data-testid="jumo-cotes-baie">
-      <svg className="absolute inset-0 size-full overflow-visible text-foreground" aria-hidden fill="none">
+    <div ref={cadre} className="pointer-events-none absolute inset-0 overflow-hidden" data-testid="jumo-cotes-baie">
+      <svg className="absolute inset-0 size-full overflow-hidden text-foreground" aria-hidden fill="none">
         {traits}
       </svg>
       {etiquettes}

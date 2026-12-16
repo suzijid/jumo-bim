@@ -155,6 +155,8 @@ const MORCEAUX: [RegExp, string][] = [
   [/\bto cancel\./g, 'pour annuler.'],
   [/\bHold Shift to drag up or down\./g, 'Maj pour monter ou descendre.'],
   [/^Dragging the selection\b/g, 'Déplacement de la sélection'],
+  [/\bDrag to move the selection; while dragging, hold\s*/g, 'Glissez pour déplacer la sélection ; pendant le glissement, maintenez '],
+  [/^\s*to go up or down\.$/g, ' pour monter ou descendre.'],
   [/\bClick to select it\b/g, 'Cliquez pour la sélectionner'],
   [/\bFlush Wood Door\b/g, 'Porte isoplane bois'],
   [/\bExterior wall\b/g, 'Mur extérieur'],
