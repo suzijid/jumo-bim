@@ -187,10 +187,14 @@ export function CotesBaie({ viewer, model, elementId, submit, hint }: CotesBaieP
   }
   const W = cadre.current?.clientWidth ?? 0
   const H = cadre.current?.clientHeight ?? 0
+  // Si le côté prévu sort du plan (mur au bord de l'écran), les retours passent de l'autre côté.
+  const fc = ecran(el.offset, host.thickness / 2)
+  const dehors = (q: P) => W > 0 && H > 0 && (q.x < 44 || q.x > W - 44 || q.y < 16 || q.y > H - 16)
+  const inverse = fc !== null && dehors({ x: fc.x + sxBase * (ECART + 14), y: fc.y + syBase * (ECART + 14) })
   for (const c of cotes) {
     if (c.valeur <= 0.5) continue
     // La largeur se cote de l'autre côté du mur, dans le débattement, loin du repère de la porte.
-    const face = c.cle === 'largeur' ? -1 : 1
+    const face = (c.cle === 'largeur' ? -1 : 1) * (inverse ? -1 : 1)
     const ra = ecran(c.a, (face * host.thickness) / 2)
     const rb = ecran(c.b, (face * host.thickness) / 2)
     if (!ra || !rb) continue
