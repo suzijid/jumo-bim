@@ -12,7 +12,7 @@ import type { WaitingApproval } from "./assistant-approvals";
 import type { QuoteConfig } from "./config";
 import { JUMO_THEME } from "../../../jumo/theme";
 
-// Jumo : pages du site au thème Papier.
+// Jumo : pages du site avec la marque Jumo (look MutinyBIM).
 const THEME_CSS = themeStyleSheet({ light: mergeTheme(mutinyDefaultTheme, JUMO_THEME) });
 
 export interface FrameUser {

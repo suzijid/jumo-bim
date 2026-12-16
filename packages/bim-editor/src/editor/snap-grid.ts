@@ -16,18 +16,18 @@ export interface SnapGridOption {
   readonly shortLabel: string
 }
 
+// Jumo : pas d'accrochage métriques (le centimètre par défaut).
 export const SNAP_GRID_OPTIONS: readonly SnapGridOption[] = [
-  { mm: 0, label: 'Off (1 mm free)', shortLabel: 'Off' },
-  { mm: 0.5 * MM_PER_IN, label: '1/2" (12.7 mm)', shortLabel: '1/2"' },
-  { mm: 1 * MM_PER_IN, label: '1" (25.4 mm · default)', shortLabel: '1"' },
-  { mm: 2 * MM_PER_IN, label: '2" (50.8 mm)', shortLabel: '2"' },
-  { mm: 3 * MM_PER_IN, label: '3" (76.2 mm)', shortLabel: '3"' },
-  { mm: 6 * MM_PER_IN, label: '6" (152.4 mm)', shortLabel: '6"' },
-  { mm: 12 * MM_PER_IN, label: '12" (304.8 mm)', shortLabel: '12"' },
+  { mm: 0, label: 'Libre (1 mm)', shortLabel: 'Libre' },
+  { mm: 5, label: '0,5 cm', shortLabel: '0,5 cm' },
+  { mm: 10, label: '1 cm (par défaut)', shortLabel: '1 cm' },
+  { mm: 50, label: '5 cm', shortLabel: '5 cm' },
+  { mm: 100, label: '10 cm', shortLabel: '10 cm' },
+  { mm: 500, label: '50 cm', shortLabel: '50 cm' },
 ] as const
 
 /** Default snap increment (1" = 25.4 mm) for fine MEP positioning without coarse jumps. */
-export const DEFAULT_SNAP_GRID_MM = 1 * MM_PER_IN
+export const DEFAULT_SNAP_GRID_MM = 10
 
 const STORAGE_PREFIX = 'mutinybim:snap-grid-mm:v1:'
 

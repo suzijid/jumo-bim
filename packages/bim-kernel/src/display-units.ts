@@ -15,7 +15,8 @@ export type UnitSystem = "imperial" | "metric";
 
 export const UNIT_SYSTEMS: readonly UnitSystem[] = ["imperial", "metric"];
 
-export const DEFAULT_UNIT_SYSTEM: UnitSystem = "imperial";
+// Jumo : système métrique par défaut.
+export const DEFAULT_UNIT_SYSTEM: UnitSystem = "metric";
 
 /** The units a model is shown in: its settings' `unitSystem`, feet and inches when it has none. */
 export function unitSystemOf(source: { readonly settings?: Partial<ModelSettings> } | Partial<ModelSettings> | null | undefined): UnitSystem {
@@ -39,13 +40,15 @@ const decimalInches = formatter("length", PROFILE_US_FEET_INCHES, { unit: "in", 
 const FINE: Record<UnitSystem, Formatter> = {
   // Below what 1/16" shows (a connector tolerance): decimal inches, trailing zeros dropped (0.02").
   imperial: (si) => decimalInches(si).replace(/\.?0+"$/, '"'),
-  metric: formatter("length", PROFILE_METRIC_MM, { precision: { kind: "decimals", digits: 1 }, trimZeros: true }),
+  // Jumo : la tolérance reste en millimètres (le profil métrique affiche les longueurs en mètres).
+  metric: formatter("length", PROFILE_METRIC_MM, { unit: "mm", precision: { kind: "decimals", digits: 1 }, trimZeros: true }),
 };
 
 const PAPER: Record<UnitSystem, Formatter> = {
   // On a sheet, inches to 1/16": 36", 24 1/2".
   imperial: formatter("length", PROFILE_US_FEET_INCHES, { unit: "in", format: "inches_fraction", precision: { kind: "fraction", denominator: 16 } }),
-  metric: formatter("length", PROFILE_METRIC_MM),
+  // Jumo : sur une planche, les tailles de papier restent en millimètres.
+  metric: formatter("length", PROFILE_METRIC_MM, { unit: "mm", precision: { kind: "decimals", digits: 0 } }),
 };
 
 /**
@@ -88,7 +91,7 @@ export function paperLengthText(mm: number, units: UnitSystem = DEFAULT_UNIT_SYS
   return PAPER[units](mm * SI_PER_MM);
 }
 
-const METRIC_NUMBER = formatter("length", PROFILE_METRIC_MM, { label: "none" });
+const METRIC_NUMBER = formatter("length", PROFILE_METRIC_MM, { label: "none", unit: "mm", precision: { kind: "decimals", digits: 0 } });
 
 /** A sheet or frame size: `36" x 24"` or `914 x 610 mm` (one unit mark in metric, as a sheet size is written). */
 export function paperSizeText(xMm: number, yMm: number, units: UnitSystem = DEFAULT_UNIT_SYSTEM): string {
@@ -141,6 +144,11 @@ export function areaText(mm2: number, units: UnitSystem = DEFAULT_UNIT_SYSTEM): 
  */
 export function parseLengthText(text: string, units: UnitSystem = DEFAULT_UNIT_SYSTEM): number | null {
   const typed = units === "metric" ? text.replace(/(\d)[ \u00a0\u2009\u202f](?=\d{3}(?![\d/]))/g, "$1") : text;
+  // Jumo : un nombre nu se lit en mètres (3,45), sauf un entier au-dessus de 50, lu en millimètres (600).
+  if (units === "metric") {
+    const nu = /^\s*(-?\d+)\s*$/.exec(typed);
+    if (nu && Math.abs(Number(nu[1])) > 50) return Number(nu[1]);
+  }
   try {
     return parseToSI(typed, "length", displayProfileOf(units)) / SI_PER_MM;
   } catch (err) {

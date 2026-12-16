@@ -27,7 +27,8 @@ export function parseFeet(text: string): number | null {
  * imperial model (as `parseFeet` reads it) and millimetres in a metric one;
  * a written unit always wins. Null when it doesn't read as a length.
  */
-export function parseLengthMm(text: string, units: UnitSystem = 'imperial'): number | null {
+// Jumo : mètres par défaut.
+export function parseLengthMm(text: string, units: UnitSystem = 'metric'): number | null {
   if (units === 'metric') return parseLengthText(text, 'metric')
   const ft = parseFeet(text)
   return ft === null ? null : ft * MM_PER_FT

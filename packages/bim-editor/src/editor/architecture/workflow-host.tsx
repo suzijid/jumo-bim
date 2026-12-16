@@ -72,7 +72,7 @@ function faceFor(model: ModelState, levelId: string, p: Vec2, room: boolean): Fa
   return { ok: false, message: h.message }
 }
 
-const TOOL_KEYS: ReadonlySet<string> = new Set(['Escape', 'Enter', 'Backspace', 'Tab', ' ', 'u', 'U', 'h', 'H', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '.'])
+const TOOL_KEYS: ReadonlySet<string> = new Set(['Escape', 'Enter', 'Backspace', 'Tab', ' ', 'u', 'U', 'h', 'H', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '.', ','])  // Jumo : virgule décimale
 
 /** Typing in a field (a dialog, the inspector) never drives the tool. */
 function typingInField(target: EventTarget | null): boolean {

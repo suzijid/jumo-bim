@@ -100,7 +100,8 @@ export const PROFILE_METRIC_MM: DisplayProfile = Object.freeze({
   description: "Lengths in millimetres, other quantities in SI units.",
   kinds: Object.freeze({
     ...COMMON,
-    length: show("mm", 0),
+    // Jumo : longueurs en mètres au centimètre, virgule décimale (4,60 m).
+    length: show("m", 2),
     area: show("m2", 1),
     volume: show("m3", 2),
     mass: show("kg", 0),
@@ -147,7 +148,7 @@ export const PROFILE_METRIC_MM: DisplayProfile = Object.freeze({
   }),
   label: "suffix",
   thousands: " ",
-  decimal: ".",
+  decimal: ",",
 });
 
 export const BUILTIN_PROFILES: readonly DisplayProfile[] = Object.freeze([PROFILE_US_FEET_INCHES, PROFILE_US_DECIMAL_FEET, PROFILE_METRIC_MM]);

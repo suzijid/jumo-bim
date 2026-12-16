@@ -53,7 +53,7 @@ export interface ModelCreation {
   readonly creation_key: string;
   readonly model_id: string;
   readonly name: string;
-  readonly starter: "blank" | "sample";
+  readonly starter: "blank" | "sample" | "jumo-exemple";
   readonly starter_hash: string;
   readonly state: "reserved" | "ready" | "abandoned";
 }
@@ -237,7 +237,7 @@ CREATE TABLE IF NOT EXISTS model_creations (
   creation_key TEXT NOT NULL,
   model_id TEXT NOT NULL UNIQUE,
   name TEXT NOT NULL,
-  starter TEXT NOT NULL CHECK (starter IN ('blank', 'sample')),
+  starter TEXT NOT NULL CHECK (starter IN ('blank', 'sample', 'jumo-exemple')),
   starter_hash TEXT NOT NULL,
   state TEXT NOT NULL CHECK (state IN ('reserved', 'ready', 'abandoned')),
   PRIMARY KEY (owner_id, creation_key)
@@ -603,7 +603,7 @@ export function toModelCreation(row: unknown): ModelCreation {
   if (!isRecord(row)) throw new Error("Missing model creation record");
   const starter = row.starter;
   const state = row.state;
-  if ((starter !== "blank" && starter !== "sample") || (state !== "reserved" && state !== "ready" && state !== "abandoned")) {
+  if ((starter !== "blank" && starter !== "sample" && starter !== "jumo-exemple") || (state !== "reserved" && state !== "ready" && state !== "abandoned")) {
     throw new Error("Invalid model creation record");
   }
   return { owner_id: str(row, "owner_id"), creation_key: str(row, "creation_key"), model_id: str(row, "model_id"),

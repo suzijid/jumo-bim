@@ -22,6 +22,10 @@ import { createDemoDrawingSets } from './local-drawing-sets'
 import { createDemoReferenceUnderlays } from './quantity-reference'
 import { registerOptInAddOns } from './opt-in-addons'
 import { JUMO_THEME } from '../../../jumo/theme'
+import { installerTraduction } from '../../../jumo/traduction'
+
+// Jumo : interface en français.
+installerTraduction()
 
 registerOptInAddOns()
 

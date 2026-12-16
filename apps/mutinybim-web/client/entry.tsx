@@ -22,6 +22,10 @@ import { AiError, ask, providerName, readAiSettings } from './ai'
 import { ApprovalNotices } from './ApprovalNotices'
 import { Reviews, type ActiveCopy, type ReviewComparisonSession } from './Reviews'
 import { JUMO_THEME } from '../../../jumo/theme'
+import { installerTraduction } from '../../../jumo/traduction'
+
+// Jumo : interface en français.
+installerTraduction()
 
 interface PageData {
   readonly modelId: string

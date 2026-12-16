@@ -40,15 +40,24 @@ export function flipLocation(s: ChainState): ChainState {
 }
 
 export function typeDigit(s: ChainState, key: string): ChainState {
-  if (!/^[0-9.]$/.test(key) || s.points.length === 0) return s
-  if (key === '.' && s.typed.includes('.')) return s
-  return { ...s, typed: s.typed + key }
+  // Jumo : la virgule décimale française est acceptée comme le point.
+  const k = key === ',' ? '.' : key
+  if (!/^[0-9.]$/.test(k) || s.points.length === 0) return s
+  if (k === '.' && s.typed.includes('.')) return s
+  return { ...s, typed: s.typed + k }
+}
+
+/** Jumo : une longueur tapée se lit en mètres (3.45, 4), sauf un entier au-dessus de 50, lu en millimètres (600). */
+export function typedMm(typed: string): number {
+  const v = Number(typed)
+  if (!(v > 0)) return 0
+  return !typed.includes('.') && v > 50 ? v : v * 1000
 }
 
 /** The corner a typed length puts down: from the last corner toward the pointer, that many mm. Null with no length or no direction. */
 export function typedCorner(s: ChainState, pointer: Vec2 | null): Vec2 | null {
   const last = s.points[s.points.length - 1]
-  const length = Number(s.typed)
+  const length = typedMm(s.typed)
   if (!last || !pointer || !(length > 0)) return null
   const dx = pointer.x - last.x
   const dy = pointer.y - last.y
@@ -110,8 +119,10 @@ export function finishChain(s: ChainState, c: ChainCommit): Command | null {
 
 /** What the hint bar says for the chain's state. */
 export function chainHint(s: ChainState, noun: string): string {
-  if (s.points.length === 0) return `Click the ${noun}'s start`
-  const line = s.location === 'centre' ? 'centre line' : 'finish face'
-  if (s.typed) return `${s.typed} mm: Enter puts the corner down along the pointer`
-  return `Click the next corner, or type a length; Esc or Enter to finish · Backspace takes a corner back · Tab: drawing on the ${line}`
+  // Jumo : consignes en français, longueur affichée en mètres.
+  const nom: Record<string, string> = { wall: 'du mur', railing: 'du garde-corps', 'curtain wall': 'du mur-rideau', ceiling: 'du plafond', floor: 'du plancher' }
+  if (s.points.length === 0) return `Cliquez le départ ${nom[noun] ?? `(${noun})`}`
+  const line = s.location === 'centre' ? 'l\'axe' : 'le nu fini'
+  if (s.typed) return `${(typedMm(s.typed) / 1000).toFixed(2).replace('.', ',')} m : Entrée pose l'angle dans la direction du pointeur`
+  return `Cliquez l'angle suivant ou tapez une longueur (3,45) ; Échap ou Entrée pour finir · Retour arrière annule un angle · Tab : tracer sur ${line}`
 }

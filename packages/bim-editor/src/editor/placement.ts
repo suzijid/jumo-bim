@@ -291,7 +291,8 @@ export function describeElement(model: ModelState, el: BimElement): string {
  * (`6'-0"`), or the kernel's `lengthText` in a metric model (`1 829 mm`).
  * Pass the model's units (`unitSystemOf(model)`); absent, feet and inches.
  */
-export function feetInches(mm: number, units: UnitSystem = 'imperial'): string {
+// Jumo : mètres par défaut.
+export function feetInches(mm: number, units: UnitSystem = 'metric'): string {
   if (units === 'metric') return lengthText(mm, 'metric')
   const totalIn = Math.abs(mm) / MM_PER_IN
   let ft = Math.floor(totalIn / 12)

@@ -19,6 +19,9 @@ import { mkdir, open, readFile, rename, unlink, writeFile } from "node:fs/promis
 import path from "node:path";
 import { canonicalJson, DEFAULT_SETTINGS, executeCommand, isBuildingStoryLevel, modelSetupOf, parseBranchModelId, type ModelState, type Sheet } from "@permitzip/bim-kernel";
 import { lineageRole } from "@permitzip/bim-kernel/lineages";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { parseModelFile } from "../../../packages/bim-cli/src/model-file";
 import { FIRST_PARTY_ADDONS } from "@permitzip/bim-first-party";
 import { createShowcaseDemoModel } from "@permitzip/bim-first-party/seed";
 import { InMemoryBranchHost, type InMemoryHostSnapshot, type PrincipalLineage, type SyncHub } from "@permitzip/bim-sync";
@@ -32,8 +35,16 @@ export function blankModel(modelId: string): ModelState {
   return { ...made.model, revision: 0 as ModelState["revision"] };
 }
 
-/** The hosted app's two registered starters, used for both creation and discovery. */
+/** Jumo : l'appartement d'exemple importé du relevé (jumo/scripts/importer-exemple.ts). */
+function jumoExemple(modelId: string): ModelState {
+  const fichier = fileURLToPath(new URL("../../../jumo/appartement-exemple.model.json", import.meta.url));
+  const model = parseModelFile(readFileSync(fichier, "utf8"), fichier);
+  return { ...model, modelId, revision: 0 as ModelState["revision"] };
+}
+
+/** The hosted app's registered starters, used for both creation and discovery. */
 const STARTERS = {
+  "jumo-exemple": { label: "L'appartement d'exemple (relevé)", build: jumoExemple },
   blank: { label: "A blank model", build: blankModel },
   sample: { label: "The sample building showcase", build: createShowcaseDemoModel },
 } as const;
