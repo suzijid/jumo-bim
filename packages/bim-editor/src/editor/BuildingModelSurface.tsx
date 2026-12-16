@@ -222,6 +222,7 @@ import { PROPERTIES_DEFAULT_WIDTH_PX, PROPERTIES_SURFACE, ResizableSideRail } fr
 import { isPlaneLockKey, isTurnKey } from './placement-keys'
 import { LivePlanConnectGrip } from './connect-grip/LivePlanConnectGrip'
 import { LivePlanRouteTicks, type LivePlanRouteTicksProps } from './LivePlanRouteTicks'
+import { CotesBaie } from './jumo/CotesBaie'
 import { RunGrabHandle } from './RunGrabHandle'
 import type { ModelEditBridge } from './view-input/bridge'
 import { useHintRef } from './view-input/use-deduped-hint'
@@ -5229,6 +5230,10 @@ export function BuildingModelSurface({ projectId, projectName, projectNumber, us
           {viewer && model && livePlanOpen && tool === 'select' && canEdit && (
             // The grip reads what a source already serves and has spare: the newest model, not the chrome's.
             <ModelFromStore store={modelStore}>{(live) => live && <LivePlanConnectGrip viewer={viewer} model={live} elementId={liveGripId} submit={submitWithUndo} hint={setToolHint} />}</ModelFromStore>
+          )}
+          {viewer && model && livePlanOpen && tool === 'select' && selectedId && (
+            // Jumo : cotes de la porte ou de la fenêtre sélectionnée, modifiables.
+            <ModelFromStore store={modelStore}>{(live) => live && <CotesBaie viewer={viewer} model={live} elementId={selectedId} submit={canEdit ? submitWithUndo : () => 'Modification non autorisée sur ce modèle.'} hint={setToolHint} />}</ModelFromStore>
           )}
           {viewer && livePlanOpen && tool === 'route' && routeTickMarks && (
             <LivePlanRouteTicks viewer={viewer} ticks={routeTickMarks.ticks} pieces={routeTickMarks.pieces} />
