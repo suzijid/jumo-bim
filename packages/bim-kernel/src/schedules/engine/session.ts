@@ -3,6 +3,7 @@ import {
   formatter,
   KINDS,
   PROFILE_METRIC_MM,
+  PROFILE_METRIC_M_FR,
   PROFILE_US_FEET_INCHES,
   toSI,
   unitAllowed,
@@ -545,7 +546,7 @@ export function scheduleProfile(def: ScheduleDefinitionV2, unitSystem?: "imperia
     const found = BUILTIN_PROFILES.find((p) => p.id === id);
     if (found) return found;
   }
-  return unitSystem === "metric" ? PROFILE_METRIC_MM : PROFILE_US_FEET_INCHES;
+  return unitSystem === "metric" ? PROFILE_METRIC_M_FR : PROFILE_US_FEET_INCHES; // Jumo
 }
 
 /** A cell as text, for grouping, filtering and combining rows. */

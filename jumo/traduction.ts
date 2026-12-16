@@ -4,8 +4,50 @@
 // Un texte absent du dictionnaire reste en anglais : on l'ajoute ici quand on le rencontre.
 
 const MOTS: Record<string, string> = {
+
+  // Propriétés d'un élément
+  'Properties': 'Propriétés', 'Selection': 'Sélection', 'Close properties': 'Fermer les propriétés', 'Collapse Properties': 'Replier les propriétés', 'Resize Properties': 'Redimensionner les propriétés',
+  'Element': 'Élément', 'Type': 'Type', 'No type': 'Sans type', 'Type default': 'Valeur du type', 'The window\'s type': 'Type de la fenêtre', 'Width': 'Largeur', 'Height': 'Hauteur',
+  'Head height': 'Hauteur de linteau', 'Sill height': 'Hauteur d\'allège', 'Dimensions': 'Dimensions', 'Material': 'Matériau', 'Default material': 'Matériau par défaut',
+  'Select window material': 'Choisir le matériau de la fenêtre', 'Select opening material': 'Choisir le matériau de l\'ouverture', 'Fire rating': 'Degré coupe-feu', 'Not rated': 'Non classé',
+  'Classification': 'Classification', 'Show in schedule': 'Afficher en nomenclature', 'Demolish in': 'Démoli en', 'Demolished in': 'Démoli en', 'Not demolished': 'Non démoli',
+  'Group and phase': 'Groupe et phase', 'What depends on this': 'Ce qui en dépend', 'Why is this here?': 'Pourquoi est-ce ici ?', 'Lock': 'Verrouiller', 'Delete': 'Supprimer',
+  'Lock selected element(s) so they cannot be accidentally selected or moved': 'Verrouiller la sélection pour ne pas la déplacer par erreur', 'Texture UV Mapping': 'Placage de texture',
+  'Ask assistant about selection': 'Demander à l\'assistant sur la sélection', 'Next tools': 'Outils suivants', 'Previous tools': 'Outils précédents',
+  'Next view settings': 'Réglages de vue suivants', 'Previous view settings': 'Réglages de vue précédents', 'window': 'fenêtre', 'opening': 'ouverture',
+  'Type hours or minutes (1, 1 hr, 90 min) to rate this window.': 'Tapez des heures ou des minutes (1, 1 h, 90 min) pour classer cette fenêtre.',
+  'Only this element. Leave empty to use its type’s code.': 'Cet élément seulement. Laissez vide pour reprendre le code du type.',
+  // IA et assistants
+  'Ask AI': 'Demander à l\'IA', 'Close Ask AI': 'Fermer', 'Your AI': 'Votre IA', 'Provider': 'Fournisseur', 'API key': 'Clé d\'API', 'Paste your key': 'Collez votre clé',
+  'Save in this browser': 'Enregistrer dans ce navigateur', 'Test the key': 'Tester la clé', 'Forget the key': 'Oublier la clé', 'Address': 'Adresse', 'Ends in /v1.': 'Se termine par /v1.',
+  'Leave blank for the provider\'s usual one.': 'Laissez vide pour celle du fournisseur.', 'No key saved in this browser yet.': 'Aucune clé enregistrée dans ce navigateur.',
+  'Loading your AI settings…': 'Chargement de vos réglages d\'IA…', 'Another provider with an OpenAI-style address': 'Un autre fournisseur à adresse de type OpenAI',
+  'Connect an AI assistant': 'Connecter un assistant IA', 'Connect your own assistant': 'Connecter votre propre assistant', 'Connect it to your models': 'Le connecter à vos modèles',
+  'Paste this address into your assistant': 'Collez cette adresse dans votre assistant', 'Or run the tool server on your own computer': 'Ou lancez le serveur d\'outils sur votre ordinateur',
+  'Prefer your own assistant app (Claude Desktop, ChatGPT, Cursor)?': 'Vous préférez votre application d\'assistant (Claude Desktop, ChatGPT, Cursor) ?', 'connect your assistant app': 'connectez votre application d\'assistant',
+  'Assistants signed in': 'Assistants connectés', 'Approvals': 'Validations', 'Waiting for your approval': 'En attente de votre validation', 'Review it on Approvals': 'La voir dans Validations',
+  'A new change is waiting for your approval.': 'Une modification attend votre validation.', 'Make a key': 'Créer une clé', 'No agent keys yet.': 'Aucune clé d\'agent.', 'What the key is for': 'À quoi sert la clé',
+  // Pages du site
+  'My models': 'Mes modèles', 'Back to my models': 'Retour à mes modèles', 'Yours': 'Les vôtres', 'New model': 'Nouveau modèle', 'Name': 'Nom', 'Start from': 'Partir de', 'Make the model': 'Créer le modèle',
+  'A blank model': 'Un modèle vide', 'The sample building showcase': 'Le bâtiment de démonstration', 'Starter previews': 'Aperçu des modèles de départ', 'Levels and datums': 'Niveaux et repères',
+  'Add-ons pinned by this starter': 'Modules fixés par ce modèle de départ', 'None': 'Aucun', 'Preview the starter contents below. Nothing is created until you press Make the model.': 'Aperçu des modèles de départ ci-dessous. Rien n\'est créé avant « Créer le modèle ».',
+  'Rename': 'Renommer', 'New name': 'Nouveau nom', 'Save name': 'Enregistrer le nom', 'Share': 'Partager', 'Fork': 'Dupliquer', 'Settings': 'Réglages', 'Your account': 'Votre compte',
+  'Log in': 'Se connecter', 'Log out': 'Se déconnecter', 'Sign out': 'Déconnecter', 'Sign up free': 'Créer un compte', 'Create a free account': 'Créer un compte gratuit', 'Create account': 'Créer le compte',
+  'Already have one?': 'Déjà un compte ?', 'Forgot your password?': 'Mot de passe oublié ?', 'Email': 'E-mail', 'Password': 'Mot de passe', 'Your name': 'Votre nom', 'At least 8 characters.': 'Au moins 8 caractères.',
+  'People editing with you see it.': 'Les personnes qui travaillent avec vous le voient.', 'I agree to the': 'J\'accepte les', 'Terms of use': 'conditions d\'utilisation', 'and the': 'et la', 'Privacy notice': 'politique de confidentialité',
+  'Terms': 'Conditions', 'Privacy': 'Confidentialité', 'Open your models and the ones shared with you.': 'Ouvrez vos modèles et ceux partagés avec vous.',
+  'Change password': 'Changer le mot de passe', 'Current password': 'Mot de passe actuel', 'New password': 'Nouveau mot de passe', 'Active sessions': 'Sessions ouvertes', 'This browser': 'Ce navigateur',
+  'Not confirmed': 'Non confirmé', 'Theme': 'Thème', 'Light': 'Clair', 'Dark': 'Sombre', 'Auto': 'Auto', 'Light theme': 'Thème clair', 'Dark theme': 'Thème sombre', 'System theme': 'Thème du système',
+  'Match your computer\'s light or dark setting': 'Suivre le réglage clair ou sombre de l\'ordinateur', 'Save': 'Enregistrer', 'Close': 'Fermer', 'Files': 'Fichiers', 'Publish notes': 'Publier les notes',
+  'A building model you can open in a browser, free.': 'Votre logement en maquette, aux cotes du relevé, dans le navigateur.', 'Free · open source · every trade': 'Gratuit · basé sur un logiciel libre',
+  'Your models, saved.': 'Vos modèles, enregistrés.', 'Open them from any computer, with branches and saved versions kept.': 'Ouvrez-les de n\'importe quel ordinateur, avec variantes et versions conservées.',
+  'Work together.': 'Travaillez à plusieurs.', 'Share a model with a colleague to view or edit, and see each other\'s changes live.': 'Partagez un modèle en lecture ou en édition et voyez les modifications en direct.',
+  'Your AI, your bill.': 'Votre IA, votre facture.', 'Paste your own Claude, ChatGPT or Grok key, or connect your assistant app. This app pays for no AI and never sees your key.': 'Collez votre clé Claude, ChatGPT ou Grok, ou connectez votre assistant. L\'application ne paie aucune IA et ne voit jamais votre clé.',
+  'Open source.': 'Basé sur un logiciel libre.', 'The same engine runs on your own computer with npm run demo.': 'Le même moteur tourne sur votre ordinateur avec npm run demo.',
+  'Free models, shared with whoever you choose.': 'Des modèles gratuits, partagés avec qui vous voulez.', 'Jumo home': 'Accueil Jumo',
+  '· Bring your own AI: this app pays for none and sees none of your keys.': '· Votre propre IA : l\'application n\'en paie aucune et ne voit aucune de vos clés.',
   // Barre du haut et ruban
-  'My models': 'Mes modèles', '← My models': '← Mes modèles', 'Ask AI': 'Demander à l\'IA', 'Connect an assistant': 'Connecter un assistant', 'Private copies': 'Copies privées',
+  '← My models': '← Mes modèles', 'Connect an assistant': 'Connecter un assistant', 'Private copies': 'Copies privées',
   'Model': 'Modèle', 'Architecture': 'Architecture', 'Annotate': 'Annoter', 'Modify': 'Modifier', 'Views': 'Vues', 'Sheets': 'Planches',
   'Manage': 'Gérer', 'Disciplines': 'Métiers', 'Discipline': 'Métier', 'Saved': 'Enregistré', 'Find a tool': 'Chercher un outil',
   'Find a tool (/)': 'Chercher un outil (/)', 'Undo': 'Annuler', 'Redo': 'Rétablir', 'Open in full screen': 'Plein écran',
@@ -87,6 +129,9 @@ const MOTS: Record<string, string> = {
 
 const MOTIFS: [RegExp, (...g: string[]) => string][] = [
   [/^Snap: (.+)$/, (_, v) => `Accrochage : ${v}`],
+  [/^(\d+) of (\d+) on a free account\.$/, (_, a, b) => `${a} sur ${b} avec un compte gratuit.`],
+  [/^Email: (.+)$/, (_, v) => `E-mail : ${v}`],
+  [/^Accrochage d'angle : (.+)\. Click to switch between 90°, 45°, and Free \(any angle\)$/, (_, v) => `Accrochage d'angle : ${v}. Cliquez pour passer de 90° à 45° ou libre.`],
   [/^Snap grid: (.+)$/, (_, v) => `Accrochage : ${v}`],
   [/^Angle: (.+)$/, (_, v) => `Angle : ${v}`],
   [/^Angle snap: (.+?)\.?$/, (_, v) => `Accrochage d'angle : ${v}`],
@@ -167,4 +212,24 @@ export function installerTraduction(racine: HTMLElement = document.body): void {
       else c.addedNodes.forEach(traduireNoeud)
     }
   }).observe(racine, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: [...ATTRIBUTS] })
+}
+
+const ENTITES: Record<string, string> = { '&#x27;': "'", '&#39;': "'", '&amp;': '&', '&quot;': '"', '&lt;': '<', '&gt;': '>', '&#x2F;': '/' }
+const decoder = (t: string) => t.replace(/&(#x27|#39|amp|quot|lt|gt|#x2F);/g, (e) => ENTITES[e] ?? e)
+const encoder = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#x27;')
+
+/** Traduit une page HTML rendue par le serveur (textes entre balises et libellés d'accessibilité). */
+export function traduireHtml(html: string): string {
+  const [tete, corps] = html.includes('<body') ? [html.slice(0, html.indexOf('<body')), html.slice(html.indexOf('<body'))] : ['', html]
+  // Les scripts et les styles (données du modèle comprises) ne sont jamais touchés.
+  const t = corps.split(/(<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>)/).map((bout, i) => i % 2 === 1 ? bout : bout
+    .replace(/>([^<>]+)</g, (m, texte: string) => {
+      const fr = traduire(decoder(texte))
+      return fr === null ? m : `>${encoder(fr)}<`
+    })
+    .replace(/\b(aria-label|title|placeholder)="([^"]*)"/g, (m, a: string, v: string) => {
+      const fr = traduire(decoder(v))
+      return fr === null ? m : `${a}="${encoder(fr)}"`
+    })).join('')
+  return tete.replace(/<html lang="en"/, '<html lang="fr"') + t
 }

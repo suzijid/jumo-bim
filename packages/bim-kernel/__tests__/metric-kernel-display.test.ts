@@ -8,7 +8,7 @@
  * prints exactly as it did. Stored values, schedule headings and the v1
  * schedule profile do not change.
  */
-import { PROFILE_METRIC_MM, PROFILE_US_FEET_INCHES } from "@permitzip/bim-units";
+import { PROFILE_METRIC_MM, PROFILE_METRIC_M_FR, PROFILE_US_FEET_INCHES } from "@permitzip/bim-units";
 import {
   asElementId,
   buildSheetScene,
@@ -43,7 +43,7 @@ const metric = (m: ModelState): ModelState => run(m, { type: "set_model_unit_sys
 
 const texts = (prims: readonly Primitive[]): string[] => prims.flatMap((p) => (p.kind === "text" ? [p.text] : []));
 
-/** Two drains 12'-6" (3 810 mm) apart on Level 1. */
+/** Two drains 12'-6" (3,81 m) apart on Level 1. */
 function twoDrains(): ModelState {
   let m: ModelState = { modelId: "metric-display", revision: 0 as ModelState["revision"], elements: {}, connections: [], settings: DEFAULT_SETTINGS };
   m = run(m, { type: "create_level", levelId: "L1", name: "Level 1", elevationMm: 0 });
@@ -52,7 +52,7 @@ function twoDrains(): ModelState {
   return m;
 }
 
-/** One 12'-6" (3 810 mm) supply duct. */
+/** One 12'-6" (3,81 m) supply duct. */
 function duct(): ModelState {
   let m: ModelState = { modelId: "metric-duct", revision: 0 as ModelState["revision"], elements: {}, connections: [], settings: DEFAULT_SETTINGS };
   m = run(m, { type: "create_level", levelId: "lvl-1", name: "Level 1", elevationMm: 0 });
@@ -67,9 +67,9 @@ describe("gap 1: a sheet dimension (buildSheetScene)", () => {
 
   it("prints millimetres on a metric model", () => {
     const scene = buildSheetScene(metric(twoDrains()), def);
-    expect(scene.dimensions[0]).toMatchObject({ id: "d-1", text: "3 810 mm", orphaned: false });
+    expect(scene.dimensions[0]).toMatchObject({ id: "d-1", text: "3,81 m", orphaned: false });
     expect(scene.dimensions[0]!.valueMm).toBeCloseTo(3810);
-    expect(texts(scene.primitives)).toContain("3 810 mm");
+    expect(texts(scene.primitives)).toContain("3,81 m");
   });
 
   it("still prints feet and inches to 1/2\" on an imperial model", () => {
@@ -85,7 +85,7 @@ describe("gap 2: a view dimension (drawLinearDimension)", () => {
     m = run(m, { type: "create_view", viewId: "v-plan", name: "Level 1", viewType: "floor_plan", props: { level: "Level 1", scale: 48 }, crop: { min: { x: -5 * FT, y: -10 * FT }, max: { x: 30 * FT, y: 15 * FT } } });
     m = run(m, { type: "create_sheet", sheetId: "s-1", number: "A-101", name: "Plan" });
     m = run(m, { type: "place_viewport", viewportId: "vp-1", sheetId: "s-1", viewId: "v-plan", center: { x: 300, y: 250 } });
-    // A drafted dimension with no dimension spec: 20'-0" (6 096 mm) between two points in the view.
+    // A drafted dimension with no dimension spec: 20'-0" (6,10 m) between two points in the view.
     m = run(m, { type: "add_drawing_item", itemId: "dd-1", ownerId: "v-plan", shape: "dimension", points: [{ x: 0, y: 8 * FT }, { x: 20 * FT, y: 8 * FT }] });
     const fd1 = m.elements["fd-1"]!;
     const dim: Dimension = { id: asElementId("dim-1"), kind: "dimension", version: 1, authoredRev: {}, partition: fd1.partition, aId: asElementId("fd-1"), bId: asElementId("fd-2"), offset: -600, valueMm: 12.5 * FT };
@@ -96,8 +96,8 @@ describe("gap 2: a view dimension (drawLinearDimension)", () => {
 
   it("prints millimetres on a metric model, for a model dimension and a drafted one", () => {
     const printed = sheetTexts(metric(planWithDimensions()));
-    expect(printed).toContain("3 810 mm");
-    expect(printed).toContain("6 096 mm");
+    expect(printed).toContain("3,81 m");
+    expect(printed).toContain("6,10 m");
     expect(printed).not.toContain(`12'-6"`);
     expect(printed).not.toContain(`20'-0"`);
   });
@@ -106,7 +106,7 @@ describe("gap 2: a view dimension (drawLinearDimension)", () => {
     const printed = sheetTexts(planWithDimensions());
     expect(printed).toContain(`12'-6"`);
     expect(printed).toContain(`20'-0"`);
-    expect(printed).not.toContain("3 810 mm");
+    expect(printed).not.toContain("3,81 m");
   });
 });
 
@@ -125,7 +125,7 @@ describe("gap 3: a ceiling height tag", () => {
   const spec = { elementId: "clg-1", template: "mark", leader: false } as const;
 
   it("prints millimetres on a metric model", () => {
-    expect(tagLines(metric(ceiling()), spec)).toEqual(["2 743 mm"]);
+    expect(tagLines(metric(ceiling()), spec)).toEqual(["2,74 m"]);
   });
 
   it(`still prints feet and inches on an imperial model (9'-0")`, () => {
@@ -148,7 +148,7 @@ describe("gaps 4 and 5: the v1 duct and pipe schedule cells", () => {
     const shown = evaluateSchedule(metric(duct()), ductDef);
     expect(shown.headings).toEqual(["LENGTH"]);
     expect(shown.headings).toEqual(imperial.headings);
-    expect(shown.rows).toEqual([["3 810 mm"]]);
+    expect(shown.rows).toEqual([["3,81 m"]]);
   });
 
   it("prints a pipe's length and outside size in millimetres on a metric model; the nominal size stays", () => {
@@ -158,8 +158,8 @@ describe("gaps 4 and 5: the v1 duct and pipe schedule cells", () => {
     expect(shown.rows.length).toBeGreaterThan(0);
     shown.rows.forEach(([size, od, length], i) => {
       expect(size).toBe(imperial.rows[i]![0]);
-      expect(od).toMatch(/^\d+ mm$/);
-      expect(length).toMatch(/^\d{1,3}( \d{3})* mm$/);
+      expect(od).toMatch(/^\d+,\d{2} m$/);
+      expect(length).toMatch(/^\d+,\d{2} m$/);
     });
   });
 
@@ -189,7 +189,7 @@ describe("gap 6: a v2 schedule that names no display profile", () => {
   it("falls back to the model's units; a profile the schedule names still wins, and a v1 schedule keeps the v1 profile", () => {
     expect(scheduleProfile(def)).toBe(PROFILE_US_FEET_INCHES);
     expect(scheduleProfile(def, "imperial")).toBe(PROFILE_US_FEET_INCHES);
-    expect(scheduleProfile(def, "metric")).toBe(PROFILE_METRIC_MM);
+    expect(scheduleProfile(def, "metric")).toBe(PROFILE_METRIC_M_FR);
     expect(scheduleProfile({ ...def, display: { ...def.display, profile: PROFILE_US_FEET_INCHES.id } }, "metric")).toBe(PROFILE_US_FEET_INCHES);
     const v1 = scheduleV1ToV2({ category: "duct", columns: [{ field: "length" }] });
     expect(scheduleProfile(v1, "metric")).toBe(scheduleProfile(v1, "imperial"));
@@ -202,7 +202,7 @@ describe("gap 6: a v2 schedule that names no display profile", () => {
   };
 
   it("prints millimetres on a metric model", () => {
-    expect(printed(metric(duct()))).toEqual({ headings: ["LENGTH"], rows: [["3 810 mm"]] });
+    expect(printed(metric(duct()))).toEqual({ headings: ["LENGTH"], rows: [["3,81 m"]] });
   });
 
   it("still prints feet and inches on an imperial model", () => {

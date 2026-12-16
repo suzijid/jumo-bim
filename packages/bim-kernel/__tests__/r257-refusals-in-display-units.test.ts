@@ -6,10 +6,10 @@
  * millimetres with feet in one sentence, and never prints a float tail.
  *
  * Each case is a sentence reproduced on `main` before the change:
- * - a 6 ft door on a 16 ft wall: "The door is 1829 mm wide … the wall is 4877 mm long"
+ * - a 6 ft door on a 16 ft wall: "The door is 1,83 m wide … the wall is 4,88 m long"
  * - a markup off a 36 x 24 in sheet: "… the 914.4 × 609.5999999999999 mm sheet bounds."
- * - a split 100 mm from a duct's end: "… at 0.33 ft leaves a piece shorter than 150 mm …"
- * - two fittings 49 mm over each other on a pipe: "… overlap on the … by 49 mm …"
+ * - a split 0,10 m from a duct's end: "… at 0.33 ft leaves a piece shorter than 0,15 m …"
+ * - two fittings 0,05 m over each other on a pipe: "… overlap on the … by 0,05 m …"
  */
 import { DEFAULT_SETTINGS, applyChangeset, buildPointReads, executeCommand, incrementalValidationStats, issuesOf, lengthText, offerValidationState, paperSizeText, planCommit, readModelSettings, unitSystemOf, validationStateOf, validationStateStats, withUpgradePolicy, type Changeset, type Command, type ModelSettings, type ModelState } from "../src";
 import { FT, IN, K15Model, PVC, SA, SAN, WC } from "./k15-fixtures";
@@ -56,7 +56,7 @@ describe("r257 refusals in display units", () => {
   it("the helper: feet and inches to 1/16\" by default, whole millimetres on a metric model", () => {
     expect(lengthText(6 * FT)).toBe(`6'-0"`);
     expect(lengthText(49)).toBe(`0'-1 15/16"`);
-    expect(lengthText(1828.8, "metric")).toBe("1 829 mm");
+    expect(lengthText(1828.8, "metric")).toBe("1,83 m");
     expect(paperSizeText(914.4, 609.5999999999999)).toBe(`36" x 24"`);
     expect(paperSizeText(914.4, 609.5999999999999, "metric")).toBe("914 x 610 mm");
     expect(unitSystemOf({ settings: DEFAULT_SETTINGS })).toBe("imperial");
@@ -78,7 +78,7 @@ describe("r257 refusals in display units", () => {
     expect(saved.changeset.beforeSettings).toEqual(before.settings);
     expect(replica.elements).toEqual(before.elements);
     expect(replica.connections).toEqual(before.connections);
-    expect(refusedOn(replica, DOOR)).toContain("The door is 1 829 mm wide");
+    expect(refusedOn(replica, DOOR)).toContain("The door is 1,83 m wide");
     expect(decide(saved.model, METRIC_COMMAND)).toMatchObject({ ok: false, error: { code: "conflict" } });
     expect(decide(before, { type: "set_model_unit_system", expected: "imperial", unitSystem: "imperial" })).toMatchObject({ ok: false, error: { code: "invalid_value" } });
   });
@@ -102,7 +102,7 @@ describe("r257 refusals in display units", () => {
     expect(saved.model.elements[wall.id]).toEqual(shortWall);
 
     const metric = issuesOf(saved.model);
-    expect(metric).toEqual([{ ...imperial[0], message: expect.stringContaining("20 mm long") }]);
+    expect(metric).toEqual([{ ...imperial[0], message: expect.stringContaining("0,02 m long") }]);
     expect(issuesOf(broken)).toBe(imperial);
     expect(validationStateOf(saved.model, "check-units")).toMatchObject({ issues: metric, units: { elements: [wall.id] } });
     expect(incrementalValidationStats()).toMatchObject({ coldPasses: start.coldPasses, fullPasses: start.fullPasses });
@@ -168,7 +168,7 @@ describe("r257 refusals in display units", () => {
   it("a door too wide for its wall: feet and inches on an imperial model, millimetres on a metric one", () => {
     const m = wallModel();
     expect(m.refused(DOOR)).toBe(`The door is 6'-0" wide and doesn't fit there: the wall is 16'-0" long. Move it along the wall or make it narrower`);
-    expect(refusedOn(withSettings(m, METRIC), DOOR)).toBe("The door is 1 829 mm wide and doesn't fit there: the wall is 4 877 mm long. Move it along the wall or make it narrower");
+    expect(refusedOn(withSettings(m, METRIC), DOOR)).toBe("The door is 1,83 m wide and doesn't fit there: the wall is 4,88 m long. Move it along the wall or make it narrower");
   });
 
   it("a markup off the sheet names the sheet's size without a float tail", () => {
@@ -188,19 +188,19 @@ describe("r257 refusals in display units", () => {
     const imperial = m.refused(split);
     expect(imperial).not.toMatch(/\bmm\b|\d ft\b/);
     expect(imperial).toMatch(/^Splitting the 46"x12" supply air duct at 0'-3 15\/16" leaves a piece shorter than 0'-5 15\/16"; split at least that far from each end$/);
-    expect(refusedOn(withSettings(m, METRIC), split)).toMatch(/at 100 mm leaves a piece shorter than 150 mm;/);
+    expect(refusedOn(withSettings(m, METRIC), split)).toMatch(/at 0,10 m leaves a piece shorter than 0,15 m;/);
   });
 
   it("a bound given as advice rounds the safe way: following it is not refused again", () => {
-    // 150 mm is 5.906": to the nearest 1/16" that is 5 7/8" (149.2 mm), which is still too short.
+    // 0,15 m is 5.906": to the nearest 1/16" that is 5 7/8" (149.2 mm), which is still too short.
     expect(lengthText(150)).toBe(`0'-5 7/8"`);
     expect(lengthText(150, "imperial", { round: "up" })).toBe(`0'-5 15/16"`);
     expect(lengthText(150, "imperial", { round: "down" })).toBe(`0'-5 7/8"`);
     expect(lengthText(6 * IN, "imperial", { round: "up" })).toBe(`0'-6"`);
     expect(lengthText(6 * IN, "imperial", { round: "down" })).toBe(`0'-6"`);
-    expect(lengthText(152.4, "metric", { round: "up" })).toBe("153 mm");
-    expect(lengthText(152.4, "metric", { round: "down" })).toBe("152 mm");
-    expect(lengthText(150, "metric", { round: "up" })).toBe("150 mm");
+    expect(lengthText(152.4, "metric", { round: "up" })).toBe("0,15 m");
+    expect(lengthText(152.4, "metric", { round: "down" })).toBe("0,15 m");
+    expect(lengthText(150, "metric", { round: "up" })).toBe("0,15 m");
 
     const m = new K15Model();
     m.ok({ type: "route_run", idPrefix: "sa", levelId: "lvl-1", domain: "duct", size: { shape: "rect", width: 46 * IN, height: 12 * IN }, elevationMm: 10 * FT, system: SA, points: [{ x: 0, y: 0 }, { x: 30 * FT, y: 0 }] });
@@ -219,7 +219,7 @@ describe("r257 refusals in display units", () => {
     expect(imperial.message).toMatch(/^Leg 2 would be 0'-3 15\/16"; the shortest straight piece is 0'-5 15\/16"/);
     expect(imperial.code).toBe("min_straight_length");
     const metric = refusalOn(withSettings(m, METRIC), shortLeg);
-    expect(metric.message).toMatch(/^Leg 2 would be 100 mm; the shortest straight piece is /);
+    expect(metric.message).toMatch(/^Leg 2 would be 0,10 m; the shortest straight piece is /);
     expect(metric.code).toBe("min_straight_length");
   });
 
@@ -232,6 +232,6 @@ describe("r257 refusals in display units", () => {
     const second = { type: "connect_into", from: [{ elementId: "wc-2", port: "waste" }], into: "drain-s1", idPrefix: "cj" } as Command;
     const imperial = m.refused(second);
     expect(imperial).toBe(`WC-2's waste can't join the 4" PVC sanitary pipe: The Combination wye & 1/8 bend (3" PVC) and the Combination wye & 1/8 bend (3" PVC) overlap on the 4" PVC sanitary pipe by 0'-3 7/16"; move one along`);
-    expect(refusedOn(withSettings(m, METRIC), second)).toMatch(/\(3" PVC\) overlap on the 4" PVC sanitary pipe by 88 mm; move one along$/);
+    expect(refusedOn(withSettings(m, METRIC), second)).toMatch(/\(3" PVC\) overlap on the 4" PVC sanitary pipe by 0,09 m; move one along$/);
   });
 });

@@ -29,7 +29,8 @@ import { lineageRights, rightsOn, type LineageGrantRecord } from "@permitzip/bim
 
 /** A model with one level, the same start the tool server gives a new model. */
 export function blankModel(modelId: string): ModelState {
-  const empty: ModelState = { modelId, revision: 0 as ModelState["revision"], elements: {}, connections: [], settings: DEFAULT_SETTINGS };
+  // Jumo : un modèle vide part en métrique.
+  const empty: ModelState = { modelId, revision: 0 as ModelState["revision"], elements: {}, connections: [], settings: { ...DEFAULT_SETTINGS, unitSystem: "metric" } };
   const made = executeCommand(empty, { type: "create_level", levelId: "level-1", name: "Level 1", elevationMm: 0 });
   if (!made.ok) throw new Error(`[mutinybim-web] the blank model couldn't be made: ${made.error.message}`);
   return { ...made.model, revision: 0 as ModelState["revision"] };

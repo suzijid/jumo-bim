@@ -66,6 +66,7 @@ import { confirmMail, EMAIL_SHAPE, invitationMail, resetMail, smtpMailer, type M
 import { INVITATION_DAYS, normalizeInviteEmail, type InvitationRole } from "./model-invitations";
 import { bindOAuthState, CONFIRM_LINK_HOURS, digest, hashPassword, issueEmailConfirmation, issuePasswordReset, pkcePair, randomToken, verifyPassword } from "./secrets";
 import { exchangePkceCode, googleAuthorizeUrl, requestPasswordReset, signInWithPassword, signUpWithPassword, SupabaseAuthError, updatePassword, verifyTokenHash, type SupabaseUser } from "./supabase-auth";
+import { traduireHtml } from "../../../jumo/traduction";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const APP_DIR = path.resolve(HERE, "..");
@@ -223,7 +224,8 @@ function send(res: ServerResponse, status: number, type: string, body: string | 
 }
 
 function html(res: ServerResponse, status: number, body: string, headers: Record<string, string> = {}): void {
-  send(res, status, "text/html; charset=utf-8", body, {
+  // Jumo : pages du site en français.
+  send(res, status, "text/html; charset=utf-8", traduireHtml(body), {
     "content-security-policy": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' ws: wss: https:; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; form-action 'self' https:",
     "x-content-type-options": "nosniff",
     "referrer-policy": "same-origin",

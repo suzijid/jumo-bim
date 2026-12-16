@@ -100,8 +100,7 @@ export const PROFILE_METRIC_MM: DisplayProfile = Object.freeze({
   description: "Lengths in millimetres, other quantities in SI units.",
   kinds: Object.freeze({
     ...COMMON,
-    // Jumo : longueurs en mètres au centimètre, virgule décimale (4,60 m).
-    length: show("m", 2),
+    length: show("mm", 0),
     area: show("m2", 1),
     volume: show("m3", 2),
     mass: show("kg", 0),
@@ -148,6 +147,16 @@ export const PROFILE_METRIC_MM: DisplayProfile = Object.freeze({
   }),
   label: "suffix",
   thousands: " ",
+  decimal: ".",
+});
+
+/** Jumo : métrique à la française, longueurs en mètres au centimètre et virgule décimale (4,60 m ; 18,4 m²). */
+export const PROFILE_METRIC_M_FR: DisplayProfile = Object.freeze({
+  ...PROFILE_METRIC_MM,
+  id: "jumo.metric-m-fr",
+  name: "Métrique, mètres (France)",
+  description: "Longueurs en mètres au centimètre, virgule décimale.",
+  kinds: Object.freeze({ ...PROFILE_METRIC_MM.kinds, length: show("m", 2) }),
   decimal: ",",
 });
 

@@ -33,7 +33,7 @@ const metric = (m: ModelState): ModelState => run(m, { type: "set_model_unit_sys
 
 const texts = (prims: readonly Primitive[]): string[] => prims.flatMap((p) => (p.kind === "text" ? [p.text] : []));
 
-/** A plan of Level 1 on sheet A-101, with three drafted 20'-0" (6 096 mm) dimensions: no style, a style with no units, and one that names feet and inches. */
+/** A plan of Level 1 on sheet A-101, with three drafted 20'-0" (6,10 m) dimensions: no style, a style with no units, and one that names feet and inches. */
 function planWithDraftedDimensions(): ModelState {
   let m: ModelState = { modelId: "metric-defaults", revision: 0 as ModelState["revision"], elements: {}, connections: [], settings: DEFAULT_SETTINGS };
   m = run(m, { type: "create_level", levelId: "L1", name: "Level 1", elevationMm: 0 });
@@ -72,7 +72,7 @@ describe("a drafted dimension whose style names no units", () => {
 });
 
 describe("a tag style with no units", () => {
-  /** One 12'-6" (3 810 mm) duct, and two tag styles that print its length: one with no units, one in feet and inches. */
+  /** One 12'-6" (3,81 m) duct, and two tag styles that print its length: one with no units, one in feet and inches. */
   function ductWithStyles(): ModelState {
     let m: ModelState = { modelId: "metric-tag", revision: 0 as ModelState["revision"], elements: {}, connections: [], settings: DEFAULT_SETTINGS };
     m = run(m, { type: "create_level", levelId: "lvl-1", name: "Level 1", elevationMm: 0 });
@@ -106,11 +106,11 @@ describe("a tag style with no units", () => {
 describe("the sheet's scale bar", () => {
   const model = (): ModelState => ({ modelId: "metric-bar", revision: 0 as ModelState["revision"], elements: {}, connections: [], settings: DEFAULT_SETTINGS });
 
-  it("prints 3 000 mm on a metric model, with the bar 3 m long at the view's scale", () => {
+  it("prints 3,00 m on a metric model, with the bar 3 m long at the view's scale", () => {
     const def = demoSheetDefinition();
     const scene = buildSheetScene(metric(model()), def);
     const printed = texts(scene.primitives);
-    expect(printed).toContain("3 000 mm");
+    expect(printed).toContain("3,00 m");
     expect(printed).not.toContain(`10'-0"`);
     const bar = scene.primitives.find((p) => p.kind === "line" && p.pen === "heavy");
     expect(bar?.kind === "line" ? bar.b.x - bar.a.x : 0).toBeCloseTo(3000 / def.scale, 6);

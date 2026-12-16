@@ -1,4 +1,4 @@
-import { formatter, parseToSI, PROFILE_METRIC_MM, PROFILE_US_FEET_INCHES, qty, UnitError, type DisplayProfile, type Formatter, type Kind, type UnitCode } from "@permitzip/bim-units";
+import { formatter, parseToSI, PROFILE_METRIC_MM, PROFILE_METRIC_M_FR, PROFILE_US_FEET_INCHES, qty, UnitError, type DisplayProfile, type Formatter, type Kind, type UnitCode } from "@permitzip/bim-units";
 import type { ModelSettings } from "./types";
 
 /**
@@ -15,8 +15,7 @@ export type UnitSystem = "imperial" | "metric";
 
 export const UNIT_SYSTEMS: readonly UnitSystem[] = ["imperial", "metric"];
 
-// Jumo : système métrique par défaut.
-export const DEFAULT_UNIT_SYSTEM: UnitSystem = "metric";
+export const DEFAULT_UNIT_SYSTEM: UnitSystem = "imperial";
 
 /** The units a model is shown in: its settings' `unitSystem`, feet and inches when it has none. */
 export function unitSystemOf(source: { readonly settings?: Partial<ModelSettings> } | Partial<ModelSettings> | null | undefined): UnitSystem {
@@ -31,8 +30,8 @@ const SI_PER_MM = 1e-3;
 const LENGTH: Record<UnitSystem, Formatter> = {
   // Feet and inches to 1/16", as a dimension prints it: 6'-0", 0'-1 15/16".
   imperial: formatter("length", PROFILE_US_FEET_INCHES),
-  // Whole millimetres: 1 829 mm.
-  metric: formatter("length", PROFILE_METRIC_MM),
+  // Jumo : mètres au centimètre, virgule décimale : 1,83 m.
+  metric: formatter("length", PROFILE_METRIC_M_FR),
 };
 
 const decimalInches = formatter("length", PROFILE_US_FEET_INCHES, { unit: "in", format: "inches_fraction", precision: { kind: "decimals", digits: 3 } });
@@ -40,15 +39,13 @@ const decimalInches = formatter("length", PROFILE_US_FEET_INCHES, { unit: "in", 
 const FINE: Record<UnitSystem, Formatter> = {
   // Below what 1/16" shows (a connector tolerance): decimal inches, trailing zeros dropped (0.02").
   imperial: (si) => decimalInches(si).replace(/\.?0+"$/, '"'),
-  // Jumo : la tolérance reste en millimètres (le profil métrique affiche les longueurs en mètres).
-  metric: formatter("length", PROFILE_METRIC_MM, { unit: "mm", precision: { kind: "decimals", digits: 1 }, trimZeros: true }),
+  metric: formatter("length", PROFILE_METRIC_MM, { precision: { kind: "decimals", digits: 1 }, trimZeros: true }),
 };
 
 const PAPER: Record<UnitSystem, Formatter> = {
   // On a sheet, inches to 1/16": 36", 24 1/2".
   imperial: formatter("length", PROFILE_US_FEET_INCHES, { unit: "in", format: "inches_fraction", precision: { kind: "fraction", denominator: 16 } }),
-  // Jumo : sur une planche, les tailles de papier restent en millimètres.
-  metric: formatter("length", PROFILE_METRIC_MM, { unit: "mm", precision: { kind: "decimals", digits: 0 } }),
+  metric: formatter("length", PROFILE_METRIC_MM),
 };
 
 /**
@@ -91,7 +88,7 @@ export function paperLengthText(mm: number, units: UnitSystem = DEFAULT_UNIT_SYS
   return PAPER[units](mm * SI_PER_MM);
 }
 
-const METRIC_NUMBER = formatter("length", PROFILE_METRIC_MM, { label: "none", unit: "mm", precision: { kind: "decimals", digits: 0 } });
+const METRIC_NUMBER = formatter("length", PROFILE_METRIC_MM, { label: "none" });
 
 /** A sheet or frame size: `36" x 24"` or `914 x 610 mm` (one unit mark in metric, as a sheet size is written). */
 export function paperSizeText(xMm: number, yMm: number, units: UnitSystem = DEFAULT_UNIT_SYSTEM): string {
@@ -104,7 +101,7 @@ export function displayProfileOf(
   source: { readonly settings?: Partial<ModelSettings> } | Partial<ModelSettings> | UnitSystem | null | undefined,
 ): DisplayProfile {
   const units = source === "imperial" || source === "metric" ? source : unitSystemOf(source);
-  return units === "metric" ? PROFILE_METRIC_MM : PROFILE_US_FEET_INCHES;
+  return units === "metric" ? PROFILE_METRIC_M_FR : PROFILE_US_FEET_INCHES; // Jumo : métrique à la française
 }
 
 /**
