@@ -83,16 +83,24 @@ export function CotesBaie({ viewer, model, elementId, submit, hint }: CotesBaieP
   const [edition, setEdition] = useState<{ readonly cle: Cote['cle']; readonly texte: string } | null>(null)
   const champ = useRef<HTMLInputElement | null>(null)
   const cadre = useRef<HTMLDivElement | null>(null)
+  // La caméra du plan glisse encore après la molette (amorti) sans toujours le signaler :
+  // tant que les cotes sont affichées, on suit à chaque image la position à l'écran
+  // de deux points du modèle et on redessine dès qu'elle bouge.
   useEffect(() => {
     let frame = 0
-    const off = viewer.onCameraChange(() => {
-      cancelAnimationFrame(frame)
-      frame = requestAnimationFrame(() => setCamera((n) => n + 1))
-    })
-    return () => {
-      cancelAnimationFrame(frame)
-      off()
+    let avant = ''
+    const suivre = () => {
+      const a = viewer.canvasPointOf(0, 0, 0)
+      const b = viewer.canvasPointOf(1000, 1000, 0)
+      const cle = a && b ? `${a.x.toFixed(1)},${a.y.toFixed(1)},${b.x.toFixed(1)},${b.y.toFixed(1)}` : ''
+      if (cle !== avant) {
+        avant = cle
+        setCamera((n) => n + 1)
+      }
+      frame = requestAnimationFrame(suivre)
     }
+    frame = requestAnimationFrame(suivre)
+    return () => cancelAnimationFrame(frame)
   }, [viewer])
   useEffect(() => {
     setEdition(null)
