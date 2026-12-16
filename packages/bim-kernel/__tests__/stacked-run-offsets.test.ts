@@ -75,7 +75,7 @@ function addStackedCwHw(m: ModelState, opts?: { withWall?: boolean }): ModelStat
       size: { thicknessMm: 6 * IN, heightMm: 10 * FT },
     });
   }
-  // 2" CW at z = 520 mm, 3/4" HW directly stacked in Z at z = 700 mm on y = 10 ft.
+  // 2" CW at z = 0,52 m, 3/4" HW directly stacked in Z at z = 0,70 m on y = 10 ft.
   m = commit(m, {
     type: "route_run",
     idPrefix: "cw",
@@ -306,7 +306,7 @@ describe("2D schematic stacked-run offsets and combined callouts (#1060)", () =>
     let mMet = addStackedCwHw(baseModel("metric"), { withWall: true });
     mMet = addPlanView(mMet, "v-callout-met", "floor_plan", { stackedRunCallout: true });
     const textsMet = textsOf(buildViewScene(mMet, "v-callout-met").scene.primitives).map((t) => t.text);
-    expect(textsMet.some((t) => t.includes("HW") && t.includes("@") && t.includes("mm"))).toBe(true);
-    expect(textsMet.some((t) => t.includes("CW") && t.includes("@") && t.includes("mm"))).toBe(true);
+    expect(textsMet.some((t) => t.includes("HW") && t.includes("@") && /\d,\d{2} m/.test(t))).toBe(true);
+    expect(textsMet.some((t) => t.includes("CW") && t.includes("@") && /\d,\d{2} m/.test(t))).toBe(true);
   });
 });

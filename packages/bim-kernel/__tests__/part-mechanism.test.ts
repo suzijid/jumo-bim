@@ -319,7 +319,7 @@ describe("what the model refuses, in plain words", () => {
     // A slide past its limit is a length; a turn stays in degrees.
     const slide = changed((m) => ({ ...m, joints: m.joints.map((j) => (j.id === "fold" ? { kind: "prismatic" as const, id: j.id, name: j.name, parent: j.parent, child: j.child, axis: { at: { x: 0, y: 0, z: 0 }, along: "x" as const }, value: 1829, limits: { min: 0, max: 914.4 } } : j)), closures: [] }));
     expect(say(slide, { fold_q: 0 }, "imperial")).toMatch(/"Fold hinge" is at 6'-0"; it goes no further than 3'-0"/);
-    expect(say(slide, { fold_q: 0 }, "metric")).toMatch(/"Fold hinge" is at 1 829 mm; it goes no further than 914 mm/);
+    expect(say(slide, { fold_q: 0 }, "metric")).toMatch(/"Fold hinge" is at 1,83 m; it goes no further than 0,91 m/);
   });
 
   it("bodies and joints that don't make a tree from the fixed piece", () => {
@@ -441,7 +441,7 @@ describe("through the geometry engine", () => {
   });
 
   it("a cut belongs to its body: it never reaches the body beside it", () => {
-    // A slot drawn across the joint between the leaves, 100 mm into each, listed in the first leaf's body only.
+    // A slot drawn across the joint between the leaves, 0,10 m into each, listed in the first leaf's body only.
     const slotted = changed((m) => ({
       ...m,
       sketches: [...m.sketches, rect("slot", "base", 1100, 10, 1300, 30)],

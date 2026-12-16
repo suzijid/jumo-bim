@@ -292,7 +292,7 @@ describe("a placed part's own values and its travel", () => {
     const metric = { ...empty("place-metric"), settings: { ...DEFAULT_SETTINGS, unitSystem: "metric" as const } };
     const m = run(metric, { type: "create_level", levelId: "lvl-1", name: "Level 1", elevationMm: 0 });
     const said = refusal(m, { type: "place_part", partId: "fp-1", typeId: "leaves", partType: def, levelId: "lvl-1", position: { x: 0, y: 0 }, mark: "FP-1", values: { track_off: -900 } });
-    expect(said).toMatch(/can't close: .*\d mm/);
+    expect(said).toMatch(/can't close: .*\d m\b/);
     expect(said).not.toMatch(/\d'-|\d"/);
     // The same part in a model shown in feet and inches says feet and inches: the two answers are kept apart.
     const imperial = run(empty("place-imperial"), { type: "create_level", levelId: "lvl-1", name: "Level 1", elevationMm: 0 });
@@ -649,7 +649,7 @@ describe("a travel position sweeps a parameter range", () => {
       return z;
     };
     const swept = partSweptBounds(leaves(), {}, sweep);
-    // Turned over at 3000 mm, the leaves and their track (H + 50 tall) hang below it: (x, y, z) -> (x, -y, -z).
+    // Turned over at 3,00 m, the leaves and their track (H + 50 tall) hang below it: (x, y, z) -> (x, -y, -z).
     const over = at("turned_over", 3000);
     expect(over.bottomMm).toBeCloseTo(3000 - swept.max[2], 9);
     expect(over.topMm).toBeCloseTo(3000 - swept.min[2], 9);
@@ -950,12 +950,12 @@ describe("a sweep is certified only when every joint, axis, limit and closure is
     for (const [body, mm] of Object.entries(worst)) expect(mm).toBeLessThanOrEqual((coarse.bounds.missedByBody[body] ?? 0) + 1e-6);
   };
 
-  it("accounts for angle rounding about a pivot 1e13 mm away", () => {
+  it("accounts for angle rounding about a pivot 1e0,01 m away", () => {
     const def = turns({ x: 1e13, value: { formula: "999900 + 0.0000000008149072527885437 * fold_q" } }, { x: 0, value: 0 });
     holds(measured(def, one, 100));
   });
 
-  it("accounts for rounding when a 258 mm slide rides a 2^60 mm slide", () => {
+  it("accounts for rounding when a 0,26 m slide rides a 2^0,06 m slide", () => {
     const def = leaves(undefined, (m) => ({ ...m, closures: [], joints: m.joints.map((j, i) => ({
       kind: "prismatic", id: j.id, name: j.name, parent: j.parent, child: j.child,
       axis: { at: { x: 0, y: 0, z: 0 }, along: "x" }, value: i ? { formula: "127 + 258 * fold_q" } : 2 ** 60,
@@ -985,7 +985,7 @@ describe("a sweep is certified only when every joint, axis, limit and closure is
         line: { body: "ground", at: { x: 1000, y: 0, z: 0 }, along: { x: -1, y: 1, z: 0 } } }],
     }));
     expect(issues(def)).toBe("");
-    expect(partSweep(def, {}, { ...one, steps: 2 }, "fine", "metric")).toMatchObject({ refusedAt: 0.5, why: expect.stringMatching(/293/) });
+    expect(partSweep(def, {}, { ...one, steps: 2 }, "fine", "metric")).toMatchObject({ refusedAt: 0.5, why: expect.stringMatching(/0,29 m/) });
     expect(answered(def).uncertified).toMatch(/Pin on chord/);
   });
 
@@ -1082,8 +1082,8 @@ describe("a sweep is certified only when every joint, axis, limit and closure is
     expect(folded.states.at(-1)?.joints.find((j) => j.id === "fold")?.value).toBeCloseTo(180, 10);
   });
 
-  it("turns about two parallel axes 5 mm apart are each counted, however their points are given (Astra r3 new 11)", () => {
-    // Two vertical axes 5 mm apart turn +90° and -90°. Moving the second axis's point along its own line changes nothing.
+  it("turns about two parallel axes 0,01 m apart are each counted, however their points are given (Astra r3 new 11)", () => {
+    // Two vertical axes 0,01 m apart turn +90° and -90°. Moving the second axis's point along its own line changes nothing.
     const pair = (z: number) =>
       partSweptBounds(
         leaves(undefined, (m) => ({

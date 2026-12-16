@@ -190,8 +190,8 @@ describe("Wave 3 kernel: sheet-impact metadata, diagramHints, schedule units, an
 
     const metricModel: ModelState = { ...imperialModel, settings: { ...imperialModel.settings, unitSystem: "metric" } };
     const evalMetric = evaluateScheduleV2(rows, def, metricModel.settings.unitSystem);
-    expect(evalMetric.rows[0]?.[1]).toBe("610 mm");
-    expect(evalMetric.rows[1]?.[1]).toBe("3 658 mm");
+    expect(evalMetric.rows[0]?.[1]).toBe("0,61 m");
+    expect(evalMetric.rows[1]?.[1]).toBe("3,66 m");
   });
 
   it("evaluates non-null kernel fields for mep.pipe, mep.riser, and mep.load_point", () => {

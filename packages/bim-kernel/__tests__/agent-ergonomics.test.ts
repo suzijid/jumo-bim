@@ -88,7 +88,7 @@ function placedPlan(): ModelState {
 }
 
 describe("a placed view's crop (#3)", () => {
-  // 175 ft read as 175 mm put the crop's centre ~20 ft from the old one: the viewport followed it off the sheet.
+  // 175 ft read as 0,17 m put the crop's centre ~20 ft from the old one: the viewport followed it off the sheet.
   const shifted = { min: { x: 300 * FT, y: 0 }, max: { x: 340 * FT, y: 30 * FT } };
 
   test("the refusal names the crop shift and the viewport's old and new centre, and the keep-centre option", () => {
@@ -102,7 +102,7 @@ describe("a placed view's crop (#3)", () => {
 
     const metricPlan = commit(plan, { type: "set_model_unit_system", expected: "imperial", unitSystem: "metric" });
     const metric = refused(metricPlan, command);
-    expect(metric.message).toContain("crop centre moves (91 440 mm, 0 mm) in the model");
+    expect(metric.message).toContain("crop centre moves (91,44 m, 0,00 m) in the model");
     expect(metric.message).toContain("from (300 mm, 250 mm) to (2 205 mm, 250 mm) on paper, off the 914 x 610 mm sheet");
     expect(metric.message).toContain("check the crop's units (millimetres)");
     expect({ ...metric, message: imperial.message }).toEqual(imperial);

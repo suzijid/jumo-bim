@@ -181,7 +181,7 @@ describe("a point on a line solves one turning joint", () => {
   it("a loop the leaf can't close is refused in words, with how far short it is", () => {
     // The track moved 2 m further out than the second leaf can reach.
     const far = offset(-1, ALONG, 2000);
-    expect(messages(far, { swing: 0 }, "metric")).toMatch(/Closure "Pin in the track" can't close: "Fold hinge" carries its point 1 042 mm from its axis, and the line comes no nearer than 2 149 mm \(1 108 mm out of reach\)/);
+    expect(messages(far, { swing: 0 }, "metric")).toMatch(/Closure "Pin in the track" can't close: "Fold hinge" carries its point 1,04 m from its axis, and the line comes no nearer than 2,15 m \(1,11 m out of reach\)/);
     expect(messages(far, { swing: 0 })).toMatch(/carries its point 3'-5" from its axis, and the line comes no nearer than 7'-0 5\/8" \(3'-7 5\/8" out of reach\)/);
     // Refused once: the closure doesn't also report how far open the drawn position is.
     expect(resolved(far, { swing: 0 }).issues).toHaveLength(1);
@@ -279,8 +279,8 @@ describe("two points held together solve a shoulder and an elbow", () => {
   });
 
   it("an arm too short, or too long to fold in, is refused with its reach", () => {
-    expect(messages(arm(1, { linkB: P - 100 }), { swing: 0 }, "metric")).toMatch(/Closure "Arm end on the pin" can't close: "Arm pivot" and "Elbow" reach 400 mm at most, and the point to reach is 461 mm away \(61 mm out of reach\)/);
-    expect(messages(arm(1, { pin: [P + 10, 0] }), { swing: 0 }, "metric")).toMatch(/can't close: "Arm pivot" and "Elbow" fold no nearer than 50 mm to "Arm pivot"'s axis, and the point to reach is 10 mm from it \(40 mm too near\)/);
+    expect(messages(arm(1, { linkB: P - 100 }), { swing: 0 }, "metric")).toMatch(/Closure "Arm end on the pin" can't close: "Arm pivot" and "Elbow" reach 0,40 m at most, and the point to reach is 0,46 m away \(0,06 m out of reach\)/);
+    expect(messages(arm(1, { pin: [P + 10, 0] }), { swing: 0 }, "metric")).toMatch(/can't close: "Arm pivot" and "Elbow" fold no nearer than 0,05 m to "Arm pivot"'s axis, and the point to reach is 0,01 m from it \(0,04 m too near\)/);
   });
 
   it("stretched straight or folded back there is one elbow, and both branches give it", () => {

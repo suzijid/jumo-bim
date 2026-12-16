@@ -351,8 +351,8 @@ describe("flex duct (mechanical WS4 T2)", () => {
     const metric = executeCommand({ ...m.head, settings: { ...m.head.settings, unitSystem: "metric" } }, command);
     if (!imperial.ok || !metric.ok) throw new Error("The control flex route must succeed in both display profiles");
     const warning = metric.summary?.[1];
-    expect(warning).toContain("Longer than 1 828 mm");
-    expect(warning).toContain("1 524 mm to 1 828 mm");
+    expect(warning).toContain("Longer than 1,83 m");
+    expect(warning).toContain("1,52 m to 1,83 m");
     expect(warning).not.toContain(" ft");
     expect(imperial.summary?.[1]).toContain("5 to 6 ft");
     expect(metric.model.elements["fx-far"]).toEqual(imperial.model.elements["fx-far"]);
@@ -431,7 +431,7 @@ describe("seating a part on its host carries its connected duct (bug log #39)", 
     return { id: el.id, ...p };
   }
 
-  it("seats the RTU 965 mm higher and its supply riser stretches up with it, linked and valid", () => {
+  it("seats the RTU 0,96 m higher and its supply riser stretches up with it, linked and valid", () => {
     const m = rooftopJob();
     rtuToDiffuser(m);
     const before = supplyEnd(m);
@@ -450,7 +450,7 @@ describe("seating a part on its host carries its connected duct (bug log #39)", 
   it("refuses a seat the riser can't follow, naming the run, the unit, how far, and what to do instead", () => {
     const m = rooftopJob();
     rtuToDiffuser(m);
-    // The riser piece above the roof is 2 ft = 609.6 mm; 500 mm lower leaves 109.6 mm, under the 150 mm minimum straight piece.
+    // The riser piece above the roof is 2 ft = 609.6 mm; 0,50 m lower leaves 109.6 mm, under the 0,15 m minimum straight piece.
     const short = m.refused(seatOn(2 * FT - 500));
     expect(short).toMatch(/its connected run sa-s\d+/);
     expect(short).toContain(`Seating RTU-1 moves it down 1'-7 11/16"`);
