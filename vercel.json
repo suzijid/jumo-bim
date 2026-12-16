@@ -4,20 +4,71 @@
   "installCommand": "npm ci --no-audit --no-fund",
   "buildCommand": "node --import tsx jumo/navigateur/construire.mts",
   "outputDirectory": "jumo/navigateur/sortie",
-  "regions": ["cdg1"],
-  "functions": {
-    "api/modele.ts": { "includeFiles": "jumo/appartement-exemple.model.json", "maxDuration": 30 },
-    "api/connexion.ts": { "maxDuration": 10 }
-  },
-  "redirects": [{ "source": "/", "destination": "/m/appartement-exemple?view=plan", "permanent": false }],
-  "rewrites": [
-    { "source": "/m/:id", "destination": "/index.html" },
-    { "source": "/mutinybim/:id", "destination": "/index.html" },
-    { "source": "/:chemin*/manifold.wasm", "destination": "/manifold.wasm" },
-    { "source": "/:chemin*/web-ifc.wasm", "destination": "/web-ifc.wasm" },
-    { "source": "/:chemin*/web-ifc-mt.wasm", "destination": "/web-ifc-mt.wasm" },
-    { "source": "/:chemin*/pdf.worker.min.mjs", "destination": "/pdf.worker.min.mjs" },
-    { "source": "/:chemin*/pdf.worker.mjs", "destination": "/pdf.worker.mjs" }
+  "regions": [
+    "cdg1"
   ],
-  "headers": [{ "source": "/dist/(.*)", "headers": [{ "key": "cache-control", "value": "public, max-age=300" }] }]
+  "functions": {
+    "api/modele.ts": {
+      "includeFiles": "jumo/{appartement-exemple,modele-vide}.model.json",
+      "maxDuration": 30
+    },
+    "api/connexion.ts": {
+      "maxDuration": 10
+    },
+    "api/modeles.ts": {
+      "maxDuration": 10
+    }
+  },
+  "redirects": [
+    {
+      "source": "/",
+      "destination": "/m/appartement-exemple?view=plan",
+      "permanent": false
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/models",
+      "destination": "/mes-modeles.html"
+    },
+    {
+      "source": "/m/:id",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/mutinybim/:id",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/:chemin*/manifold.wasm",
+      "destination": "/manifold.wasm"
+    },
+    {
+      "source": "/:chemin*/web-ifc.wasm",
+      "destination": "/web-ifc.wasm"
+    },
+    {
+      "source": "/:chemin*/web-ifc-mt.wasm",
+      "destination": "/web-ifc-mt.wasm"
+    },
+    {
+      "source": "/:chemin*/pdf.worker.min.mjs",
+      "destination": "/pdf.worker.min.mjs"
+    },
+    {
+      "source": "/:chemin*/pdf.worker.mjs",
+      "destination": "/pdf.worker.mjs"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/dist/(.*)",
+      "headers": [
+        {
+          "key": "cache-control",
+          "value": "public, max-age=300"
+        }
+      ]
+    }
+  ]
 }

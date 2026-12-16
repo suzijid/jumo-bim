@@ -36,3 +36,10 @@ export function connecte(cookie: string | undefined): boolean {
   const b = Buffer.from(jeton())
   return a.length === b.length && timingSafeEqual(a, b)
 }
+
+/** Crée ou met à niveau la table des modèles (un modèle neuf n'a pas encore d'instantané). */
+export async function preparerTable(sql: ReturnType<typeof base>): Promise<void> {
+  await sql`CREATE TABLE IF NOT EXISTS jumo_modeles (id TEXT PRIMARY KEY, nom TEXT NOT NULL, instantane JSONB, maj TIMESTAMPTZ NOT NULL DEFAULT now())`
+  await sql`ALTER TABLE jumo_modeles ALTER COLUMN instantane DROP NOT NULL`
+  await sql`ALTER TABLE jumo_modeles ADD COLUMN IF NOT EXISTS depart TEXT NOT NULL DEFAULT 'exemple'`
+}

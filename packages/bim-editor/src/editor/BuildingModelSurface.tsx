@@ -4073,7 +4073,9 @@ export function BuildingModelSurface({ projectId, projectName, projectNumber, us
   const ribbonQuick = useStableCommands(buildingModelQuickCommands({ undoLabel: undoState.undo, redoLabel: undoState.redo, undo, redo: () => runUndo('redo'), editBlocked }))
   const ribbonTrailingId = useId()
   const onRibbonTab = ribbonMemory.pick
-  const ribbonTab = ribbonMemory.picked !== null && ribbonTabs.some((t) => t.id === ribbonMemory.picked) ? ribbonMemory.picked : autoTab
+  // Jumo : sans autre choix, l'éditeur s'ouvre sur l'onglet Architecture (murs, portes, fenêtres).
+  const ongletDepart = autoTab === 'model' && ribbonTabs.some((t) => t.id === 'architecture') ? 'architecture' : autoTab
+  const ribbonTab = ribbonMemory.picked !== null && ribbonTabs.some((t) => t.id === ribbonMemory.picked) ? ribbonMemory.picked : ongletDepart
   const loadsListMissing = model ? findBuiltinListView(model, 'loads') === null : true
   const selectFromBreakdown = (ids: readonly ElementId[], label: string) => {
     const session = sessionRef.current

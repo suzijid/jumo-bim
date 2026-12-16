@@ -78,3 +78,52 @@ async function retirerCartes(dossier: string): Promise<void> {
   }
 }
 await retirerCartes(path.join(SORTIE, 'dist'))
+
+// Page « Mes modèles » : la liste des modèles enregistrés et la création d'un modèle (vide ou appartement d'exemple).
+await writeFile(path.join(SORTIE, 'mes-modeles.html'), `<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Mes modèles · Jumo</title>
+<link rel="icon" type="image/svg+xml" href="/assets/bim-ui/mutiny-icon.svg">
+<style>
+body{margin:0;background:#FBFBFB;color:#182126;font:15px/1.5 ui-sans-serif,system-ui,sans-serif}
+header{display:flex;align-items:center;gap:10px;padding:14px max(16px,env(safe-area-inset-left));border-bottom:1px solid #E6E9EB;font-weight:700}
+main{max-width:46rem;margin:0 auto;padding:28px 16px 64px}
+h1{font:800 1.7rem 'Roboto Slab',Georgia,serif;margin:0 0 18px}h2{font:700 1.05rem system-ui,sans-serif;margin:32px 0 10px}
+ul{list-style:none;margin:0;padding:0;border:1px solid #E6E9EB;border-radius:10px;background:#fff}
+li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-top:1px solid #EEF0F1}li:first-child{border-top:0}
+li a{color:#182126;font-weight:600;text-decoration:none}li a:hover{text-decoration:underline}li span{color:#626C73;font-size:13px}
+form{display:grid;gap:12px;border:1px solid #E6E9EB;border-radius:10px;background:#fff;padding:16px}
+label{font-weight:600;display:grid;gap:6px}input[type=text]{padding:10px 12px;border:1px solid #DDE1E4;border-radius:8px;font:inherit}
+fieldset{border:0;padding:0;margin:0;display:grid;gap:6px}legend{font-weight:600;margin-bottom:6px}fieldset label{font-weight:400;display:flex;gap:8px;align-items:center}
+button{justify-self:start;padding:10px 16px;border:0;border-radius:8px;background:#D7E620;color:#182126;font:600 15px system-ui,sans-serif;cursor:pointer}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #182126;outline-offset:2px}
+#etat{color:#626C73}#erreur{color:#B8402C;min-height:1.5em}
+</style></head>
+<body><header><img src="/assets/bim-ui/mutiny-icon.svg" alt="" width="28" height="28">Jumo</header>
+<main><h1>Mes modèles</h1>
+<p id="etat">Chargement…</p><ul id="liste" hidden></ul>
+<h2>Nouveau modèle</h2>
+<form id="f"><label>Nom<input type="text" name="nom" required maxlength="80" placeholder="Par exemple : Studio rue de la Paix"></label>
+<fieldset><legend>Partir de</legend><label><input type="radio" name="depart" value="vide" checked> Un modèle vide (un niveau, en mètres)</label><label><input type="radio" name="depart" value="exemple"> L'appartement d'exemple (relevé)</label></fieldset>
+<button type="submit">Créer le modèle</button><div id="erreur" role="alert"></div></form></main>
+<script>
+var liste = document.getElementById('liste'), etat = document.getElementById('etat')
+function date(d) { return d ? 'modifié le ' + new Date(d).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : 'jamais ouvert' }
+fetch('/api/modeles', { credentials: 'same-origin' }).then(function (r) {
+  if (r.status === 401) { location.href = '/connexion.html?retour=/models'; return null }
+  if (!r.ok) throw new Error(String(r.status)); return r.json()
+}).then(function (d) {
+  if (!d) return
+  etat.hidden = true; liste.hidden = false
+  d.modeles.forEach(function (m) {
+    var li = document.createElement('li'), a = document.createElement('a'), s = document.createElement('span')
+    a.href = '/m/' + encodeURIComponent(m.id) + '?view=plan'; a.textContent = m.nom; s.textContent = date(m.maj)
+    li.append(a, s); liste.append(li)
+  })
+}).catch(function () { etat.textContent = 'La liste n\\'a pas pu être lue. Rechargez la page.' })
+document.getElementById('f').addEventListener('submit', async function (e) {
+  e.preventDefault(); var f = new FormData(e.target)
+  var r = await fetch('/api/modeles', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ nom: f.get('nom'), depart: f.get('depart') }) })
+  if (r.ok) { var d = await r.json(); location.href = '/m/' + encodeURIComponent(d.id) + '?view=plan' }
+  else document.getElementById('erreur').textContent = r.status === 401 ? 'Votre session a expiré : reconnectez-vous.' : 'Le modèle n\\'a pas pu être créé.'
+})
+</script></body></html>`)

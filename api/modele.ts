@@ -3,7 +3,7 @@
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { base, connecte } from './_commun'
+import { base, connecte, preparerTable } from './_commun'
 
 const NOMS: Record<string, string> = { 'appartement-exemple': "Appartement d'exemple" }
 
@@ -21,14 +21,17 @@ export default async function modele(req: IncomingMessage & { body?: unknown; qu
   const id = (Array.isArray(brut) ? brut[0] : brut) ?? 'appartement-exemple'
   if (!/^[a-z0-9-]{1,80}$/.test(id)) return envoyer(res, 400, { erreur: 'Identifiant de modèle invalide.' })
   const sql = base()
-  await sql`CREATE TABLE IF NOT EXISTS jumo_modeles (id TEXT PRIMARY KEY, nom TEXT NOT NULL, instantane JSONB NOT NULL, maj TIMESTAMPTZ NOT NULL DEFAULT now())`
+  await preparerTable(sql)
   if (req.method === 'GET') {
-    const lignes = await sql`SELECT nom, instantane FROM jumo_modeles WHERE id = ${id}` as { nom: string; instantane: unknown }[]
-    if (lignes[0]) return envoyer(res, 200, { id, nom: lignes[0].nom, instantane: lignes[0].instantane })
-    if (id !== 'appartement-exemple') return envoyer(res, 404, { erreur: 'Modèle introuvable.' })
-    const fichier = path.join(process.cwd(), 'jumo/appartement-exemple.model.json')
-    const exemple = JSON.parse(await readFile(fichier, 'utf8')) as Record<string, unknown>
-    return envoyer(res, 200, { id, nom: NOMS[id], modele: { ...exemple, modelId: id } })
+    const lignes = await sql`SELECT nom, instantane, depart FROM jumo_modeles WHERE id = ${id}` as { nom: string; instantane: unknown; depart: string }[]
+    const ligne = lignes[0]
+    if (ligne?.instantane) return envoyer(res, 200, { id, nom: ligne.nom, instantane: ligne.instantane })
+    if (!ligne && id !== 'appartement-exemple') return envoyer(res, 404, { erreur: 'Modèle introuvable.' })
+    // Premier lancement : le modèle part du modèle vide ou de l'appartement d'exemple.
+    const vide = ligne?.depart === 'vide'
+    const fichier = path.join(process.cwd(), vide ? 'jumo/modele-vide.model.json' : 'jumo/appartement-exemple.model.json')
+    const depart = JSON.parse(await readFile(fichier, 'utf8')) as Record<string, unknown>
+    return envoyer(res, 200, { id, nom: ligne?.nom ?? NOMS[id], modele: { ...depart, modelId: id } })
   }
   if (req.method === 'POST') {
     const corps = (typeof req.body === 'string' ? JSON.parse(req.body) : req.body) as { instantane?: { main?: { head?: { modelId?: unknown } } } } | undefined
