@@ -560,6 +560,40 @@ function moveElements(model: ModelState, command: Extract<PartCommand, { type: "
         const ny = ux;
         const along = d.x * ux + d.y * uy;
         const across = d.x * nx + d.y * ny;
+        // Jumo : glissée jusque sur un autre mur, la baie change de mur (le plus proche du point d'arrivée).
+        {
+          const target = { x: el.position.x + d.x, y: el.position.y + d.y };
+          const reach = (w: { start: { x: number; y: number }; end: { x: number; y: number } }) => {
+            const wx = w.end.x - w.start.x;
+            const wy = w.end.y - w.start.y;
+            const l2 = wx * wx + wy * wy;
+            const t = l2 === 0 ? 0 : Math.max(0, Math.min(1, ((target.x - w.start.x) * wx + (target.y - w.start.y) * wy) / l2));
+            return { dist: Math.hypot(target.x - (w.start.x + wx * t), target.y - (w.start.y + wy * t)), t, len: Math.sqrt(l2) };
+          };
+          const onHost = reach(host).dist;
+          let best: { wall: Extract<BimElement, { kind: "wall" }>; t: number; len: number; dist: number } | null = null;
+          if (onHost > host.thickness / 2 + 150) {
+            for (const w of Object.values(model.elements)) {
+              if (!w || w.kind !== "wall" || w.id === host.id) continue;
+              const r = reach(w);
+              if (r.len < el.width + 100 || r.dist > w.thickness / 2 + 150 || r.dist >= onHost) continue;
+              if (!best || r.dist < best.dist) best = { wall: w, t: r.t, len: r.len, dist: r.dist };
+            }
+          }
+          if (best) {
+            const w = best.wall;
+            const m2 = Math.min(el.width / 2 + 50, best.len / 2);
+            const off2 = round(Math.max(m2, Math.min(best.len - m2, best.t * best.len)));
+            const vx = (w.end.x - w.start.x) / best.len;
+            const vy = (w.end.y - w.start.y) / best.len;
+            p.set({ ...el, hostId: w.id, offset: off2, position: roundVec({ x: w.start.x + vx * off2, y: w.start.y + vy * off2 }) });
+            p.touched.add(asElementId(el.hostId));
+            p.touched.add(asElementId(w.id));
+            authored.push({ elementId: id, field: "hostId", value: w.id });
+            authored.push({ elementId: id, field: "offset", value: off2 });
+            break;
+          }
+        }
         const margin = Math.min(el.width / 2 + 50, len / 2);
         const nextOffset = round(Math.max(margin, Math.min(len - margin, el.offset + along)));
         const nextPos = roundVec({ x: host.start.x + ux * nextOffset, y: host.start.y + uy * nextOffset });
