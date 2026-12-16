@@ -62,11 +62,29 @@
   ],
   "headers": [
     {
-      "source": "/dist/(.*)",
+      "source": "/dist/chunks/(.*)",
       "headers": [
         {
           "key": "cache-control",
-          "value": "public, max-age=300"
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/dist/(app\\.js|styles\\.css)",
+      "headers": [
+        {
+          "key": "cache-control",
+          "value": "no-cache"
+        }
+      ]
+    },
+    {
+      "source": "/(index|connexion|mes-modeles)\\.html",
+      "headers": [
+        {
+          "key": "cache-control",
+          "value": "no-cache"
         }
       ]
     }
