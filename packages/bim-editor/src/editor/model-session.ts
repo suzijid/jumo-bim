@@ -372,7 +372,8 @@ export { angleLock } from './route-axis'
 export function moveCommandFor(view: { readonly elements: ModelState['elements'] }, ids: readonly string[], delta: Vec2, dzMm = 0): Extract<Command, { type: 'move_elements' }> | string {
   const movable = ids.filter((id) => {
     const k = view.elements[id]?.kind
-    return k === 'part' || k === 'run_segment' || k === 'run_fitting' || k === 'equipment' || k === 'wall' || k === 'component'
+    // Jumo : une porte ou une fenêtre glisse le long de son mur (move_elements la garde sur son hôte).
+    return k === 'part' || k === 'run_segment' || k === 'run_fitting' || k === 'equipment' || k === 'wall' || k === 'component' || k === 'opening'
   })
   if (movable.length === 0) {
     const hasLegacyDuct = ids.some((id) => {
