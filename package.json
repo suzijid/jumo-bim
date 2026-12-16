@@ -119,5 +119,8 @@
     "glob": "^13.0.7",
     "graceful-fs": "4.2.11",
     "minimatch": "^11.0.10"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "^0.10.4"
   }
 }
