@@ -6,6 +6,7 @@
 const MOTS: Record<string, string> = {
 
   // Propriétés d'un élément
+  'Total thickness': 'Épaisseur totale', 'Length': 'Longueur', 'Thickness': 'Épaisseur', 'Gypsum Board': 'Plaque de plâtre', 'wall': 'mur', 'Wall': 'Mur', 'opening': 'baie',
   'Properties': 'Propriétés', 'Selection': 'Sélection', 'Close properties': 'Fermer les propriétés', 'Collapse Properties': 'Replier les propriétés', 'Resize Properties': 'Redimensionner les propriétés',
   'Element': 'Élément', 'Type': 'Type', 'No type': 'Sans type', 'Type default': 'Valeur du type', 'The window\'s type': 'Type de la fenêtre', 'Width': 'Largeur', 'Height': 'Hauteur',
   'Head height': 'Hauteur de linteau', 'Sill height': 'Hauteur d\'allège', 'Dimensions': 'Dimensions', 'Material': 'Matériau', 'Default material': 'Matériau par défaut',

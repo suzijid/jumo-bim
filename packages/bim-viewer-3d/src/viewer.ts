@@ -4161,11 +4161,18 @@ export class ModelViewer3D {
    */
   pickNative(clientX: number, clientY: number, accept?: (elementId: string) => boolean): (Pick & { source: "native"; distance: number }) | null {
     // An 8" branch is a few pixels wide in plan; forgive a near miss.
-    return pickPreferringSolid(
+    const found = pickPreferringSolid(
       PICK_TOLERANCE_PX,
       (dx, dy) => this.pickNativeExact(clientX + dx, clientY + dy, accept),
       () => (this.mode === "plan" ? this.pickPlanNearMiss(clientX, clientY, (id) => !this.isSeeThroughPick(id) && (!accept || accept(id))) : null),
     );
+    // Jumo : en plan, la coupe d'un mur passe aussi devant ses portes et fenêtres.
+    // Une baie sous le pointeur l'emporte sur le mur qui la porte.
+    if (found && this.mode === "plan" && this.solidsById.get(found.elementId)?.[0]?.group === "wall") {
+      const inWall = this.pickPlanNearMiss(clientX, clientY, (id) => this.solidsById.get(id)?.[0]?.group !== "wall" && !this.isSeeThroughPick(id) && (!accept || accept(id)));
+      if (inWall) return inWall;
+    }
+    return found;
   }
 
   /** Drawn see-through over the model, so it loses a pick to anything solid under the pointer. */
