@@ -752,7 +752,7 @@ function buildApp(config: WebConfig, options: AppOptions<WebModels>, db: Db, sto
     const clearBind = makeCookie(OAUTH_BIND_COOKIE, "", 0, `/auth/${provider.id}/callback`);
     const error = url.searchParams.get("error");
     if (error) {
-      const words = error === "access_denied" ? `You didn't allow MutinyBIM on ${provider.label.replace(/^Log in with /i, "")}. Nothing changed.` : `${provider.label} sign-in stopped (${error}). Try again, or sign in with email.`;
+      const words = error === "access_denied" ? `You didn't allow Jumo on ${provider.label.replace(/^Log in with /i, "")}. Nothing changed.` : `${provider.label} sign-in stopped (${error}). Try again, or sign in with email.`;
       return html(res, 400, loginPage(config, { returnTo: "/models", flash: { kind: "error", text: words } }), { "set-cookie": clearBind });
     }
     const code = url.searchParams.get("code");
@@ -775,7 +775,7 @@ function buildApp(config: WebConfig, options: AppOptions<WebModels>, db: Db, sto
       const current = await sessionUser(req);
       if (!current) return redirect(res, "/login?return_to=%2Fsettings", { "set-cookie": clearBind });
       if (known && known.id !== current.id) {
-        return html(res, 409, await renderSettings(current, req, { flash: { kind: "error", text: `That ${provider.label.replace(/^Log in with /i, "")} account is already linked to another MutinyBIM account.` } }), { "set-cookie": clearBind });
+        return html(res, 409, await renderSettings(current, req, { flash: { kind: "error", text: `That ${provider.label.replace(/^Log in with /i, "")} account is already linked to another Jumo account.` } }), { "set-cookie": clearBind });
       }
       await db.linkIdentity(provider.id, person.subject, current.id);
       await confirmProviderEmail(current);
@@ -787,11 +787,11 @@ function buildApp(config: WebConfig, options: AppOptions<WebModels>, db: Db, sto
       console.log("[mutinybim-web] signed in", { provider: provider.id, userId: known.id });
       return redirect(res, await afterSignIn(known.id, provider, returnTo), { "set-cookie": [clearBind, await startSession(known.id, provider.id, req)] });
     }
-    if (!person.email) return html(res, 400, loginPage(config, { returnTo, flash: { kind: "error", text: `${provider.label} didn't share an email address, which a MutinyBIM account needs. Sign up with email instead.` } }), { "set-cookie": clearBind });
+    if (!person.email) return html(res, 400, loginPage(config, { returnTo, flash: { kind: "error", text: `${provider.label} didn't share an email address, which a Jumo account needs. Sign up with email instead.` } }), { "set-cookie": clearBind });
     const sameEmail = await db.userByEmail(person.email);
     if (sameEmail) {
       const how = config.supabase?.google ? "Google or your password" : "its password";
-      return html(res, 409, loginPage(config, { email: person.email, returnTo: "/settings", flash: { kind: "error", text: `A MutinyBIM account with ${person.email} already exists. Log in with ${how}, then link ${provider.label.replace(/^Log in with /i, "")} under Settings → Ways to log in.` } }), { "set-cookie": clearBind });
+      return html(res, 409, loginPage(config, { email: person.email, returnTo: "/settings", flash: { kind: "error", text: `A Jumo account with ${person.email} already exists. Log in with ${how}, then link ${provider.label.replace(/^Log in with /i, "")} under Settings → Ways to log in.` } }), { "set-cookie": clearBind });
     }
     if (!config.signupOpen) return html(res, 403, loginPage(config, { returnTo, flash: { kind: "error", text: "New accounts can't be made on this server right now." } }), { "set-cookie": clearBind });
     const user = await db.createUser({ id: randomUUID(), email: person.email, displayName: person.name ?? person.email.split("@")[0] ?? "You", passwordHash: null });
@@ -846,7 +846,7 @@ function buildApp(config: WebConfig, options: AppOptions<WebModels>, db: Db, sto
     }
     const synced = await syncSupabaseUser(verified.user, flow === "google" ? { provenBy: "google" } : {});
     if (synced === "email_in_use") {
-      return html(res, 409, loginPage(config, { returnTo: "/models", flash: { kind: "error", text: "That email belongs to an existing MutinyBIM account. Log in with that account's password, or reset it." } }), { "set-cookie": clearPkce });
+      return html(res, 409, loginPage(config, { returnTo: "/models", flash: { kind: "error", text: "That email belongs to an existing Jumo account. Log in with that account's password, or reset it." } }), { "set-cookie": clearPkce });
     }
     if (!synced) {
       return html(res, 403, loginPage(config, { returnTo: "/models", flash: { kind: "error", text: "New accounts can't be made on this server right now." } }), { "set-cookie": clearPkce });
@@ -948,7 +948,7 @@ function buildApp(config: WebConfig, options: AppOptions<WebModels>, db: Db, sto
               // The Supabase user stays unattached, but whoever knows this account's own password is its owner.
               const legacy = await localAccount();
               if (legacy) return redirect(res, returnTo, { "set-cookie": await startSession(legacy.id, "password", req) });
-              return html(res, 409, loginPage(config, { email, returnTo, flash: { kind: "error", text: "That email belongs to an existing MutinyBIM account. Log in with that account's password, or reset it." } }));
+              return html(res, 409, loginPage(config, { email, returnTo, flash: { kind: "error", text: "That email belongs to an existing Jumo account. Log in with that account's password, or reset it." } }));
             }
             if (!synced) return html(res, 403, loginPage(config, { email, returnTo, flash: { kind: "error", text: "New accounts can't be made on this server right now." } }));
             return redirect(res, returnTo, { "set-cookie": await startSession(synced.user.id, "password", req) });
@@ -2256,7 +2256,7 @@ function buildApp(config: WebConfig, options: AppOptions<WebModels>, db: Db, sto
   function editorHtml(modelName: string, pageData: string, scheme: string): string {
     return `<!doctype html>
 <html lang="en" data-mutiny-scheme="${esc(scheme)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(modelName)} · MutinyBIM</title>
+<title>${esc(modelName)} · Jumo</title>
 <link rel="icon" type="image/svg+xml" href="/assets/bim-ui/mutiny-icon.svg">
 <link rel="stylesheet" href="/dist/styles.css">
 <script type="application/json" id="mutinybim-page">${pageData}</script>

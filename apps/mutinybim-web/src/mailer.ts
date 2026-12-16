@@ -35,9 +35,9 @@ export function resetMail(origin: string, to: string, token: string): Mail {
   return {
     to,
     purpose: "reset",
-    subject: "Reset your MutinyBIM password",
+    subject: "Reset your Jumo password",
     text: [
-      `Someone asked to reset the password for the MutinyBIM account that uses ${to}.`,
+      `Someone asked to reset the password for the Jumo account that uses ${to}.`,
       "",
       `To choose a new password, open this link within ${RESET_LINK_HOURS} hour:`,
       `${origin}/reset/${token}`,
@@ -55,9 +55,9 @@ export function confirmMail(origin: string, to: string, token: string): Mail {
   return {
     to,
     purpose: "confirm",
-    subject: "Confirm your email for MutinyBIM",
+    subject: "Confirm your email for Jumo",
     text: [
-      `Someone asked to confirm ${to} for a MutinyBIM account.`,
+      `Someone asked to confirm ${to} for a Jumo account.`,
       "",
       `To confirm it, open this link within ${CONFIRM_LINK_HOURS} hours while logged in to that account:`,
       `${origin}/confirm/${token}`,
@@ -80,9 +80,9 @@ export function invitationMail(origin: string, to: string, token: string, invite
   return {
     to,
     purpose: "invite",
-    subject: "You're invited to a model on MutinyBIM",
+    subject: "You're invited to a model on Jumo",
     text: [
-      `${oneLine(invite.inviter, 80)} invited ${to} to ${invite.role === "edit" ? "edit" : "view"} the model "${oneLine(invite.model, 120)}" on MutinyBIM.`,
+      `${oneLine(invite.inviter, 80)} invited ${to} to ${invite.role === "edit" ? "edit" : "view"} the model "${oneLine(invite.model, 120)}" on Jumo.`,
       "",
       `To accept, open this link within ${INVITATION_DAYS} days while logged in to an account that uses ${to}:`,
       `${origin}/invitations/${token}`,

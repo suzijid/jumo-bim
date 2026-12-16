@@ -4,20 +4,16 @@ import type { ComponentProps, ReactNode } from "react";
 import { cn } from "./ui/cn";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle, Spinner } from "./ui/primitives";
 import { useMutinyPresentation, useMutinyTheme } from "./theme-provider";
-import { wordmarkLayout } from "./wordmark-paths";
 
-const WORDMARK = wordmarkLayout();
 
-/** The MUTINY slab wordmark. Inherits `color`. */
-export function MutinyWordmark({ className, title = "MUTINY", ...props }: ComponentProps<"svg"> & { title?: string }) {
+
+
+/** Jumo : le mot-symbole du produit en texte (les glyphes MUTINY sont une marque de leurs propriétaires). Hérite de `color`. */
+export function MutinyWordmark({ className, title = "Jumo", ...props }: ComponentProps<"svg"> & { title?: string }) {
   return (
-    <svg viewBox={`0 0 ${WORDMARK.width} 100`} role="img" aria-label={title} data-testid="mutiny-wordmark" className={cn("h-6 w-auto", className)} {...props}>
+    <svg viewBox="0 0 250 100" role="img" aria-label={title} data-testid="mutiny-wordmark" className={cn("h-6 w-auto", className)} {...props}>
       <title>{title}</title>
-      <g fill="currentColor">
-        {WORDMARK.glyphs.map((g) => (
-          <path key={`${g.char}-${g.x}`} transform={`translate(${g.x} 0)`} d={g.d} />
-        ))}
-      </g>
+      <text x="0" y="78" fill="currentColor" fontFamily="var(--mutiny-font-heading)" fontSize="84" fontWeight="700">{title}</text>
     </svg>
   );
 }
@@ -30,20 +26,12 @@ export function MutinyIcon({ className, label }: { className?: string; label?: s
     // eslint-disable-next-line @next/next/no-img-element -- open-source package: no Next.js image pipeline here
     return <img src={theme.brand.iconUrl} alt={name} className={cn("size-6 object-contain", className)} />;
   }
+  // Jumo : pastille « J » à la place de la caisse MUTINY.
   return (
     <svg viewBox="0 0 64 64" role="img" aria-label={name} className={cn("size-6", className)}>
       <title>{name}</title>
-      <g transform="rotate(24 32 32)">
-        <path fill="var(--mutiny-text)" d="M46 15l9 6v33l-9-5z" />
-        <rect x="9" y="15" width="37" height="34" fill="var(--mutiny-accent)" stroke="var(--mutiny-text)" strokeWidth="3" strokeLinejoin="round" />
-        <g fill="var(--mutiny-text)">
-          <rect x="19" y="15" width="4" height="34" />
-          <rect x="34" y="15" width="4" height="34" />
-          <rect x="9" y="25" width="37" height="1.1" />
-          <rect x="9" y="32" width="37" height="1.1" />
-          <rect x="9" y="39" width="37" height="1.1" />
-        </g>
-      </g>
+      <circle cx="32" cy="32" r="30" fill="var(--mutiny-text)" />
+      <text x="32" y="44" textAnchor="middle" fill="var(--mutiny-surface)" fontFamily="var(--mutiny-font-heading)" fontSize="34" fontWeight="700">J</text>
     </svg>
   );
 }

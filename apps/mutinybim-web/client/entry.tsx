@@ -134,7 +134,7 @@ function AskAiPanel({ onClose }: { readonly onClose: () => void }) {
     try {
       const summary = await fetchSummary(controller.signal)
       const kinds = Object.entries(summary.byKind).map(([k, n]) => `${k}: ${n}`).join(', ')
-      const system = `You help a person working in MutinyBIM, a browser building model for every AEC trade. Their model "${data.modelName}" is at revision ${summary.revision} with ${summary.elements} elements (${kinds || 'none'}), levels ${summary.levels.join(', ') || 'none'}, and ${summary.connections} connections. You can see only this summary, not the drawing. Answer plainly and briefly. To let an assistant change the model, they connect it with "Connect an assistant".`
+      const system = `You help a person working in Jumo, a browser building model for every AEC trade. Their model "${data.modelName}" is at revision ${summary.revision} with ${summary.elements} elements (${kinds || 'none'}), levels ${summary.levels.join(', ') || 'none'}, and ${summary.connections} connections. You can see only this summary, not the drawing. Answer plainly and briefly. To let an assistant change the model, they connect it with "Connect an assistant".`
       const text = await ask(settings, { system, question: question.trim(), signal: controller.signal })
       setState({ kind: 'answer', text })
     } catch (err) {

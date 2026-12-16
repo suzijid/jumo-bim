@@ -7,11 +7,13 @@
  */
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { Alert, AlertDescription, AlertTitle, Badge, Button, MutinyWordmark, themeStyleSheet, type MutinyColorScheme } from "@permitzip/bim-ui";
+import { Alert, AlertDescription, AlertTitle, Badge, Button, MutinyWordmark, mergeTheme, mutinyDefaultTheme, themeStyleSheet, type MutinyColorScheme } from "@permitzip/bim-ui";
 import type { WaitingApproval } from "./assistant-approvals";
 import type { QuoteConfig } from "./config";
+import { JUMO_THEME } from "../../../jumo/theme";
 
-const THEME_CSS = themeStyleSheet();
+// Jumo : pages du site au thème Papier.
+const THEME_CSS = themeStyleSheet({ light: mergeTheme(mutinyDefaultTheme, JUMO_THEME) });
 
 export interface FrameUser {
   readonly displayName: string;
@@ -78,9 +80,9 @@ function Header({ user, quote, current }: Pick<FrameOptions, "user" | "quote" | 
   return (
     <header className="sticky top-0 z-10 border-b border-(--mutiny-border) bg-(--mutiny-surface)/95 backdrop-blur">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 py-2.5">
-        <a href={user ? "/models" : "/"} data-slot="brand" className="mr-2 flex items-center gap-2 text-(--mutiny-text)" aria-label="MutinyBIM home">
+        <a href={user ? "/models" : "/"} data-slot="brand" className="mr-2 flex items-center gap-2 text-(--mutiny-text)" aria-label="Jumo home">
           <img src="/assets/bim-ui/mutiny-icon.svg" alt="" width={28} height={28} />
-          <MutinyWordmark className="h-5" title="MutinyBIM" />
+          <MutinyWordmark className="h-5" title="Jumo" />
           <span className="text-xs font-semibold tracking-wide text-(--mutiny-muted)">BIM</span>
         </a>
         {user ? (
@@ -190,7 +192,7 @@ export function page(body: ReactNode, options: FrameOptions): string {
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <title>{`${waiting.length > 0 ? `(${waiting.length}) ` : ""}${options.title} · MutinyBIM`}</title>
+        <title>{`${waiting.length > 0 ? `(${waiting.length}) ` : ""}${options.title} · Jumo`}</title>
         <link rel="icon" type="image/svg+xml" href="/assets/bim-ui/mutiny-icon.svg" />
         <style dangerouslySetInnerHTML={{ __html: THEME_CSS }} />
         <link rel="stylesheet" href="/static/app.css" />
@@ -203,7 +205,7 @@ export function page(body: ReactNode, options: FrameOptions): string {
           {body}
         </main>
         <footer className="border-t border-(--mutiny-border) px-4 py-5 text-center text-xs text-(--mutiny-muted)">
-          MutinyBIM is open source (Apache-2.0). <a href="https://github.com/permitzip/mutinybim">Source code</a> · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a> · Bring your own AI: this app pays for none and sees none of your keys.
+          Jumo est basé sur MutinyBIM (Apache-2.0). <a href="https://github.com/suzijid/jumo-bim">Code source</a> · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a> · Bring your own AI: this app pays for none and sees none of your keys.
         </footer>
         {scripts.map((src) => (
           <script key={src} type="module" src={src} />

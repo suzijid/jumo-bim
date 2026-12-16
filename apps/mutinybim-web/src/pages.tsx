@@ -75,7 +75,7 @@ function OrgProviderButtons({ providers, returnTo, mode }: { providers: readonly
   const heading = mode === "signup" ? "Already have an organization account?" : "or with an organization";
   const hint =
     mode === "signup"
-      ? "Only for existing accounts on that platform — use the form above to create a free MutinyBIM account."
+      ? "Only for existing accounts on that platform — use the form above to create a free Jumo account."
       : "For existing organization accounts only (not for new public sign-ups).";
   return (
     <div className="flex flex-col gap-2 pt-1">
@@ -127,7 +127,7 @@ export function landingPage(config: WebConfig): string {
       <div className="flex flex-col items-start gap-5">
         <Badge variant="secondary">Free · open source · every trade</Badge>
         <h1 className="max-w-3xl text-4xl leading-tight sm:text-5xl">A building model you can open in a browser, free.</h1>
-        <p className="max-w-2xl text-lg/relaxed text-(--mutiny-muted)">MutinyBIM is an open-source building model for every trade: plans, 3D, sheets and schedules, with several people editing the same model live. Bring your own AI assistant to work beside you.</p>
+        <p className="max-w-2xl text-lg/relaxed text-(--mutiny-muted)">Jumo : le jumeau numérique de votre logement, aux cotes du relevé.</p>
         <div className="flex flex-wrap gap-2">
           {config.signupOpen ? (
             <Button asChild size="lg">
@@ -251,7 +251,7 @@ function legalPage(title: string, paragraphs: ReactNode[]): string {
  */
 export function termsPage(): string {
   return legalPage("Terms of use", [
-    "These terms cover the hosted MutinyBIM app at app.mutinybim.com, run by PermitZIP. The MutinyBIM software itself is open source under the Apache License 2.0: you can read, use and change the code from the public repository, and that license governs the code.",
+    "Conditions d'utilisation de Jumo : [À RÉDIGER].",
     <>
       <strong>The service is provided as is.</strong> It is free and comes with no warranty of any kind, including that it will be available, error-free or fit for a particular purpose. To the fullest extent the law allows, PermitZIP is not liable for any loss or damage from using the service, including lost models or lost time. Nothing here limits liability the law does not let us limit.
     </>,
@@ -266,7 +266,7 @@ export function termsPage(): string {
  */
 export function privacyPage(): string {
   return legalPage("Privacy notice", [
-    "This notice covers the hosted MutinyBIM app at app.mutinybim.com, run by PermitZIP.",
+    "Politique de confidentialité de Jumo : [À RÉDIGER].",
     <>
       <strong>What we store:</strong> your name, your email address, a one-way hash of your password (never the password itself), your models, and who you share them with. We also keep a short server log of requests, which includes your IP address, so we can run and protect the service.
     </>,
@@ -1566,7 +1566,7 @@ export function connectPage(config: WebConfig, user: UserRow, view: ConnectView,
       <Card>
         <CardHeader>
           <CardTitle>Paste this address into your assistant</CardTitle>
-          <CardDescription>Add MutinyBIM as a custom connector (an MCP server) and paste:</CardDescription>
+          <CardDescription>Add Jumo as a custom connector (an MCP server) and paste:</CardDescription>
         </CardHeader>
         <code className="block overflow-x-auto rounded-(--mutiny-radius) border border-(--mutiny-border) bg-(--mutiny-field) p-3 text-base" data-testid="mcp-url">
           {mcpUrl}
@@ -1589,7 +1589,7 @@ export function connectPage(config: WebConfig, user: UserRow, view: ConnectView,
           </li>
         </ul>
         <CardDescription>
-          Your assistant opens a MutinyBIM sign-in page: log in and press Allow. No key to copy. It starts with the core tools (ten at most): <strong>@permitzip/bim-script</strong> is the primary AI capability layer, and 138 of the 159 legacy pack tools are already covered by scripts. Legacy single-purpose MCP packs are being retired and no new MCP tools will be added.
+          Your assistant opens a Jumo sign-in page: log in and press Allow. No key to copy. It starts with the core tools (ten at most): <strong>@permitzip/bim-script</strong> is the primary AI capability layer, and 138 of the 159 legacy pack tools are already covered by scripts. Legacy single-purpose MCP packs are being retired and no new MCP tools will be added.
         </CardDescription>
         <CardDescription>
           Only 21 tools remain genuine host steps (rendering view/sheet images, printing PDFs, issuing sets, firm and schedule libraries, Autodesk Docs, and lint settings). Turn on a family with <Code>bim_enable_pack</Code> only when you need one of those host steps — or, for clients that do not dynamically refresh tool lists (such as Claude remote connectors), connect directly to <Code>{`${config.origin}/packs/<family>/mcp`}</Code> (for example <Code>{`${config.origin}/packs/model/mcp`}</Code> for rendering/printing).
@@ -1720,7 +1720,7 @@ export function assistantConsentPage(_config: WebConfig, user: UserRow, consent:
       </ul>
       <CardDescription>{cli
         ? "Anyone can use this name. Only allow access if you ran the sign-in command."
-        : "The name above is the one the assistant gave itself. Only allow it if you just asked your assistant to connect to MutinyBIM."}</CardDescription>
+        : "The name above is the one the assistant gave itself. Only allow it if you just asked your assistant to connect to Jumo."}</CardDescription>
       <form method="post" action="/oauth/authorize" className="flex flex-wrap gap-2">
         <input type="hidden" name="request" value={consent.request} />
         <Button type="submit" name="decision" value="allow" size="lg">
@@ -1941,7 +1941,7 @@ export function quotePage(config: WebConfig, quote: QuoteConfig, user: UserRow, 
           </Button>
         </CardFooter>
         <CardDescription>
-          The form opens in a new tab on {target.host}. It is told the request came from MutinyBIM, with this project's name and your email filled in, so {quote.provider} knows where it came from. {quote.provider} replies by email.
+          The form opens in a new tab on {target.host}. It is told the request came from Jumo, with this project's name and your email filled in, so {quote.provider} knows where it came from. {quote.provider} replies by email.
         </CardDescription>
       </Card>
     </>,

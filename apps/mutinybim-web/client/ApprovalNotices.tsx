@@ -50,7 +50,7 @@ export function ApprovalNotices({ modelId, modelName, onSignedOut }: { readonly 
   }, [check])
 
   useEffect(() => {
-    document.title = `${waiting.length > 0 ? `(${waiting.length}) ` : ''}${modelName} · MutinyBIM`
+    document.title = `${waiting.length > 0 ? `(${waiting.length}) ` : ''}${modelName} · Jumo`
   }, [modelName, waiting.length])
 
   const answer = useCallback(
