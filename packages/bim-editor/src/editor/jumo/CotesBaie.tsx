@@ -131,10 +131,32 @@ export function CotesBaie({ viewer, model, elementId, submit, hint }: CotesBaieP
   const u = { x: (host.end.x - host.start.x) / longueur, y: (host.end.y - host.start.y) / longueur }
   const murs: Mur[] = Object.values(model.elements).flatMap((m) => (m?.kind === 'wall' ? [{ id: m.id, start: m.start, end: m.end, thickness: m.thickness }] : []))
   const hote: Mur = { id: host.id, start: host.start, end: host.end, thickness: host.thickness }
-  const debut = butee(hote, host.start, murs)
-  const fin = butee(hote, host.end, murs)
   const a0 = el.offset - el.width / 2
   const a1 = el.offset + el.width / 2
+  // Les retours s'arrêtent au premier mur qui coupe ou touche le mur hôte de chaque côté de la baie
+  // (une cloison qui vient buter au milieu du mur compte), sinon au bout du mur.
+  let debut = butee(hote, host.start, murs)
+  let fin = butee(hote, host.end, murs)
+  for (const m of murs) {
+    if (m.id === hote.id) continue
+    const lm = Math.hypot(m.end.x - m.start.x, m.end.y - m.start.y)
+    if (lm < 1) continue
+    const vx = (m.end.x - m.start.x) / lm
+    const vy = (m.end.y - m.start.y) / lm
+    if (Math.abs(vx * u.y - vy * u.x) < 0.5) continue
+    // Point du mur m le plus proche de l'axe du mur hôte : intersection des deux axes, bornée au segment m.
+    const den = u.x * vy - u.y * vx
+    const wx = m.start.x - host.start.x
+    const wy = m.start.y - host.start.y
+    const sHote = (wx * vy - wy * vx) / den
+    const tM = (wx * u.y - wy * u.x) / den
+    const depasse = Math.max(0, -tM, tM - lm)
+    if (depasse > host.thickness / 2 + 5) continue
+    if (sHote < -m.thickness || sHote > longueur + m.thickness) continue
+    const demi = m.thickness / 2
+    if (sHote <= el.offset && sHote + demi <= a0 + 1) debut = Math.max(debut, sHote + demi)
+    if (sHote >= el.offset && sHote - demi >= a1 - 1) fin = Math.max(fin, longueur - (sHote - demi))
+  }
 
   // Les cotes se mettent du côté opposé au débattement de la porte, pour ne pas croiser l'arc.
   // (Le battant s'ouvre du côté n0 × host.side, n0 étant la normale à gauche du sens du mur.)
