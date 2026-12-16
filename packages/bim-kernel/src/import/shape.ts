@@ -1,0 +1,524 @@
+import type { Vec2 } from "../types";
+import { OUTLINE_WITH_HOLES, type ImportExtrusion, type ImportGeometry, type ImportPoint } from "./types";
+
+/**
+ * The few readings of a solid every import rule shares, trade-free: a
+ * vertical prism (a footprint pushed up: walls, slabs, rooms, columns), a
+ * straight sweep (a section pushed along a line: beams and every kind of run
+ * segment), and a plan rectangle's long axis. Each answers null with no
+ * guess when the solid isn't that shape.
+ */
+
+const VERTICAL_TOLERANCE = 0.02;
+
+const len = (p: ImportPoint): number => Math.hypot(p.x, p.y, p.z);
+
+export interface VerticalPrism {
+  readonly outline: readonly Vec2[];
+  /** Bottom and top heights, mm. */
+  readonly bottom: number;
+  readonly top: number;
+}
+
+function prismOf(only: ImportExtrusion): VerticalPrism | null {
+  const l = len(only.along);
+  if (l <= 0 || Math.hypot(only.along.x, only.along.y) / l > VERTICAL_TOLERANCE) return null;
+  const zs = only.base.map((p) => p.z);
+  const flat = Math.max(...zs) - Math.min(...zs);
+  if (flat > 1) return null;
+  const z0 = zs[0] ?? 0;
+  const z1 = z0 + only.along.z;
+  const outline = dedupe(only.base.map((p) => ({ x: p.x, y: p.y })));
+  if (outline.length < 3) return null;
+  return { outline, bottom: Math.min(z0, z1), top: Math.max(z0, z1) };
+}
+
+/** The solid as one footprint pushed straight up (or down), or null. */
+export function verticalPrism(geometry: ImportGeometry): VerticalPrism | null {
+  const [only, ...rest] = geometry.extrusions;
+  if (!only || rest.length > 0 || geometry.unread) return null;
+  return prismOf(only);
+}
+
+export interface HoledPrism extends VerticalPrism {
+  /** Holes cut through the footprint, each an outline. Empty: none. */
+  readonly holes: readonly (readonly Vec2[])[];
+}
+
+/**
+ * The solid as one footprint pushed straight up, with any holes cut through
+ * it, or null. For kinds that can have holes: a shape whose holes are the
+ * one thing a plain vertical prism can't say comes back with them.
+ */
+export function holedPrism(geometry: ImportGeometry): HoledPrism | null {
+  const [only, ...rest] = geometry.extrusions;
+  if (!only || rest.length > 0) return null;
+  if (!geometry.unread) {
+    const prism = prismOf(only);
+    return prism ? { ...prism, holes: [] } : null;
+  }
+  if (geometry.unread !== OUTLINE_WITH_HOLES || !only.holes) return null;
+  const prism = prismOf(only);
+  if (!prism) return null;
+  const holes = only.holes.map((hole) => dedupe(hole.map((p) => ({ x: p.x, y: p.y }))));
+  return holes.every((hole) => hole.length >= 3) ? { ...prism, holes } : null;
+}
+
+export type SweepSection = { readonly shape: "rect"; readonly width: number; readonly height: number } | { readonly shape: "round"; readonly diameter: number };
+
+export interface StraightSweep {
+  readonly start: ImportPoint;
+  readonly end: ImportPoint;
+  readonly section: SweepSection;
+  /** A rectangle's sides run up and across, not turned about the line. Always true for a circle. */
+  readonly upright: boolean;
+}
+
+/** The solid as a rectangle or circle pushed along a straight line (its centre line), or null. */
+export function straightSweep(geometry: ImportGeometry): StraightSweep | null {
+  const [only, ...rest] = geometry.extrusions;
+  if (!only || rest.length > 0 || geometry.unread) return null;
+  if (len(only.along) < 1) return null;
+  const sweep = (centre: ImportPoint) => ({ start: centre, end: { x: centre.x + only.along.x, y: centre.y + only.along.y, z: centre.z + only.along.z } });
+  if (only.circle) return { ...sweep(only.circle.centre), section: { shape: "round", diameter: only.circle.radius * 2 }, upright: true };
+  // A rectangle profile, or an outline that is one (a closed polyline, or the section of a brep read as a prism).
+  const corners = only.rectangle ? only.base : rectangleCorners(only.base);
+  if (!corners) return null;
+  // Width across in plan, height up: the profile side closer to vertical is the height.
+  const [a, b, c] = corners;
+  if (!a || !b || !c) return null;
+  const side1 = { x: b.x - a.x, y: b.y - a.y, z: b.z - a.z };
+  const side1Up = Math.abs(side1.z) / Math.max(len(side1), 1e-9);
+  const l1 = len(side1);
+  const l2 = len({ x: c.x - b.x, y: c.y - b.y, z: c.z - b.z });
+  const [width, height] = side1Up > 0.5 ? [l2, l1] : [l1, l2];
+  // Within about half a degree of up (or of level, for the side across).
+  const upright = side1Up > 0.99996 || side1Up < 0.009;
+  return { ...sweep(centroid3(corners)), section: { shape: "rect", width, height }, upright };
+}
+
+/**
+ * A beam drawn as its plan footprint pushed straight up (ArchiCAD writes a flat steel strip this way), read lying
+ * down: its line runs along the footprint's long side, through its middle, and its section is the short side across
+ * and the push up deep, starting at its west end. Null unless the footprint is a level rectangle, the push is upright, and the long side is
+ * longer than the push (a beam pushed up further than it is long stands upright, and stays so).
+ */
+export function lyingSweep(geometry: ImportGeometry): StraightSweep | null {
+  const [only, ...rest] = geometry.extrusions;
+  if (!only || rest.length > 0 || geometry.unread || only.circle) return null;
+  const up = len(only.along);
+  if (up < 1 || Math.hypot(only.along.x, only.along.y) > 0.009 * up) return null;
+  const corners = only.rectangle ? only.base : rectangleCorners(only.base);
+  const [a, b, c, d] = corners ?? [];
+  if (!a || !b || !c || !d || [b, c, d].some((q) => Math.abs(q.z - a.z) > SAME_LENGTH_MM)) return null;
+  const ab = Math.hypot(b.x - a.x, b.y - a.y);
+  const bc = Math.hypot(c.x - b.x, c.y - b.y);
+  if (!(Math.max(ab, bc) > up)) return null;
+  const mid = (p: ImportPoint, q: ImportPoint): ImportPoint => ({ x: (p.x + q.x) / 2, y: (p.y + q.y) / 2, z: (p.z + q.z) / 2 + only.along.z / 2 });
+  const [p, q] = ab >= bc ? [mid(a, d), mid(b, c)] : [mid(a, b), mid(d, c)];
+  // A footprint has no direction of its own: the line starts at its west end (its south end, running north-south).
+  const [start, end] = Math.abs(p.x - q.x) > SAME_LENGTH_MM ? (p.x < q.x ? [p, q] : [q, p]) : p.y < q.y ? [p, q] : [q, p];
+  return { start, end, section: { shape: "rect", width: Math.min(ab, bc), height: up }, upright: true };
+}
+
+/**
+ * An outline's four corners when it is a rectangle, else null: repeated points (a closed polyline's last) and points
+ * on a straight edge dropped (within 0.5 mm), then four corners, square at the second, the fourth where the other
+ * three put it (within 0.5 mm), so opposite sides are equal and the four lie in one plane.
+ */
+function rectangleCorners(outline: readonly ImportPoint[]): readonly ImportPoint[] | null {
+  const pts = [...outline];
+  const sub = (p: ImportPoint, q: ImportPoint): ImportPoint => ({ x: p.x - q.x, y: p.y - q.y, z: p.z - q.z });
+  for (let i = 0; pts.length > 4 && i < pts.length; ) {
+    const p = pts[i] as ImportPoint;
+    const prev = pts[(i + pts.length - 1) % pts.length] as ImportPoint;
+    const next = pts[(i + 1) % pts.length] as ImportPoint;
+    const edge = sub(next, prev);
+    const l = len(edge);
+    const t = l < 1e-9 ? 0 : Math.max(0, Math.min(1, (sub(p, prev).x * edge.x + sub(p, prev).y * edge.y + sub(p, prev).z * edge.z) / (l * l)));
+    const off = len(sub(p, { x: prev.x + edge.x * t, y: prev.y + edge.y * t, z: prev.z + edge.z * t }));
+    if (len(sub(p, prev)) <= SAME_LENGTH_MM || off <= SAME_LENGTH_MM) {
+      pts.splice(i, 1);
+      i = 0;
+    } else i += 1;
+  }
+  const [a, b, c, d] = pts;
+  if (pts.length !== 4 || !a || !b || !c || !d) return null;
+  const ab = sub(a, b);
+  const cb = sub(c, b);
+  if (len(ab) < 1 || len(cb) < 1 || Math.abs(ab.x * cb.x + ab.y * cb.y + ab.z * cb.z) / (len(ab) * len(cb)) > SQUARE_COS) return null;
+  return len(sub(d, { x: a.x + cb.x, y: a.y + cb.y, z: a.z + cb.z })) <= SAME_LENGTH_MM ? pts : null;
+}
+
+export interface PlanAxis {
+  readonly start: Vec2;
+  readonly end: Vec2;
+  /** The short side. */
+  readonly thickness: number;
+}
+
+/** A corner is square when the cosine between its sides is at most this (about half a degree). */
+const SQUARE_COS = 0.01;
+/** Opposite sides of a rectangle are the same length to this, mm (the figure two points are the same point to). */
+const SAME_LENGTH_MM = 0.5;
+
+/**
+ * A plan rectangle's centre line along its long side, or null when the outline isn't a rectangle: four corners, each
+ * square, and opposite sides the same length, so the answer doesn't hang on which corner the outline starts at (a
+ * tapered footprint is no rectangle from any of them).
+ */
+export function rectangleAxis(outline: readonly Vec2[]): PlanAxis | null {
+  if (outline.length !== 4) return null;
+  const [a, b, c, d] = outline;
+  if (!a || !b || !c || !d) return null;
+  const sides = [[a, b], [b, c], [c, d], [d, a]].map(([p, q]) => ({ x: (q as Vec2).x - (p as Vec2).x, y: (q as Vec2).y - (p as Vec2).y }));
+  const lengths = sides.map((s) => Math.hypot(s.x, s.y));
+  for (let i = 0; i < 4; i++) {
+    const s = sides[i] as Vec2;
+    const t = sides[(i + 1) % 4] as Vec2;
+    const ls = lengths[i] as number;
+    const lt = lengths[(i + 1) % 4] as number;
+    if (ls < 1 || Math.abs(s.x * t.x + s.y * t.y) / (ls * lt) > SQUARE_COS) return null;
+  }
+  const [ab, bc, cd, da] = lengths as [number, number, number, number];
+  if (Math.abs(ab - cd) > SAME_LENGTH_MM || Math.abs(bc - da) > SAME_LENGTH_MM) return null;
+  const mid = (p: Vec2, q: Vec2): Vec2 => ({ x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 });
+  return ab >= bc ? { start: mid(a, d), end: mid(b, c), thickness: bc } : { start: mid(a, b), end: mid(d, c), thickness: ab };
+}
+
+/** A point is on a straight edge when it is this close to it, mm. */
+const ON_EDGE_MM = 0.5;
+/** Outlines with more corners than this aren't searched for points on a straight edge (the search is quadratic). */
+const ON_EDGE_MAX_POINTS = 64;
+
+/**
+ * The outline without the points that lie on a straight edge (where another piece touches a face, a file can add a
+ * point there), so a straight piece can be read from its corners. Each point dropped is within 0.5 mm of the edge
+ * that replaces it, measured against the outline as given, not against what is left after earlier drops: so the
+ * error never adds up, and a finely faceted curve keeps its facets. Not for rooms or floors, whose outlines keep
+ * such points. An outline of more than 64 points comes back as it is.
+ */
+export function withoutPointsOnEdges(outline: readonly Vec2[]): Vec2[] {
+  const n = outline.length;
+  if (n <= 3 || n > ON_EDGE_MAX_POINTS) return [...outline];
+  const keep = outline.map((_, i) => i);
+  /** Every point of the given outline from `from` round to `to` (both kept) is on the straight line between them. */
+  const straight = (from: number, to: number): boolean => {
+    const a = outline[from] as Vec2;
+    const b = outline[to] as Vec2;
+    const l = Math.hypot(b.x - a.x, b.y - a.y);
+    if (l < 1e-9) return false;
+    for (let i = (from + 1) % n; i !== to; i = (i + 1) % n) {
+      const p = outline[i] as Vec2;
+      const off = Math.abs((p.x - a.x) * (b.y - a.y) - (p.y - a.y) * (b.x - a.x)) / l;
+      const along = ((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / (l * l);
+      if (off > ON_EDGE_MM || along <= 0 || along >= 1) return false;
+    }
+    return true;
+  };
+  for (let changed = true; changed && keep.length > 3; ) {
+    changed = false;
+    for (let k = 0; k < keep.length && keep.length > 3; ) {
+      const prev = keep[(k + keep.length - 1) % keep.length] as number;
+      const next = keep[(k + 1) % keep.length] as number;
+      if (straight(prev, next)) {
+        keep.splice(k, 1);
+        changed = true;
+      } else k += 1;
+    }
+  }
+  return keep.map((i) => outline[i] as Vec2);
+}
+
+/** A straight piece's ends may be cut no sharper than this to its length, degrees. */
+const MIN_END_ANGLE_DEG = 30;
+/** The two long sides of a straight piece are parallel when they are the same distance apart at both ends to this, mm. */
+const PARALLEL_MM = 0.5;
+
+export interface AngledEndsAxis extends PlanAxis {
+  /** Each end's angle to the piece's length, start end first: 90 is square. */
+  readonly endAnglesDeg: readonly [number, number];
+}
+
+/**
+ * A four-corner footprint of one thickness whose ends may be cut at an angle (a corner mitred in the file): its
+ * centre line from the middle of one end edge to the middle of the other, and the distance between its two long
+ * sides. Null when no pair of opposite sides is parallel, when the piece isn't longer than it is thick, or when an
+ * end is cut sharper than 30 degrees to its length. `short` reads a piece shorter than it is thick too, and `along`
+ * takes the reading whose long sides run that way (within about half a degree), not the longest.
+ */
+export function angledEndsAxis(outline: readonly Vec2[], opts: { readonly short?: boolean; readonly along?: Vec2 } = {}): AngledEndsAxis | null {
+  if (outline.length !== 4) return null;
+  const [a, b, c, d] = outline as [Vec2, Vec2, Vec2, Vec2];
+  const mid = (p: Vec2, q: Vec2): Vec2 => ({ x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 });
+  // Long sides p0 → p1 and q0 → q1 (q runs the other way round); the end edges are q1 → p0 and p1 → q0.
+  const read = (p0: Vec2, p1: Vec2, q0: Vec2, q1: Vec2): (AngledEndsAxis & { readonly length: number }) | null => {
+    const ux = p1.x - p0.x;
+    const uy = p1.y - p0.y;
+    const lp = Math.hypot(ux, uy);
+    if (lp < 1 || Math.hypot(q1.x - q0.x, q1.y - q0.y) < 1) return null;
+    const away = (r: Vec2): number => ((r.x - p0.x) * uy - (r.y - p0.y) * ux) / lp;
+    const d0 = away(q0);
+    const d1 = away(q1);
+    if (Math.abs(d0 - d1) > PARALLEL_MM || Math.abs(d0) < 1) return null;
+    const start = mid(q1, p0);
+    const end = mid(p1, q0);
+    const length = Math.hypot(end.x - start.x, end.y - start.y);
+    const thickness = (Math.abs(d0) + Math.abs(d1)) / 2;
+    // Longer than thick, and running the way the long sides do (ends that cross over would turn it back).
+    if (!(length > 0) || (length < thickness && !opts.short) || ((end.x - start.x) * ux + (end.y - start.y) * uy) / (length * lp) < 0.999) return null;
+    if (opts.along && Math.abs(ux * opts.along.x + uy * opts.along.y) / lp < ALONG_COS) return null;
+    const angle = (e0: Vec2, e1: Vec2): number => {
+      const cos = Math.abs((e1.x - e0.x) * ux + (e1.y - e0.y) * uy) / (Math.hypot(e1.x - e0.x, e1.y - e0.y) * lp);
+      return (Math.acos(Math.min(1, cos)) * 180) / Math.PI;
+    };
+    const endAnglesDeg: readonly [number, number] = [angle(q1, p0), angle(p1, q0)];
+    if (Math.min(...endAnglesDeg) < MIN_END_ANGLE_DEG) return null;
+    return { start, end, thickness, endAnglesDeg, length };
+  };
+  const ab = read(a, b, c, d);
+  const bc = read(b, c, d, a);
+  const best = ab && bc ? (ab.length >= bc.length ? ab : bc) : (ab ?? bc);
+  return best ? { start: best.start, end: best.end, thickness: best.thickness, endAnglesDeg: best.endAnglesDeg } : null;
+}
+
+/** Two directions are the same line when the cosine between them is at least this (about half a degree). */
+const ALONG_COS = 0.99996;
+
+/**
+ * A footprint that would read as one straight piece of one thickness, square or with angled ends, but for being
+ * shorter than it is thick: its centre line and thickness, or null. Only to say why such a piece stays linked. Read
+ * along `along` when given (the way a wall's layers run). Else the one way its sides allow, and only when it is at
+ * least half as long as it is thick: a long wall whose faces aren't parallel would read across as a sliver.
+ */
+export function shortPiece(outline: readonly Vec2[], along?: Vec2): AngledEndsAxis | null {
+  const piece = angledEndsAxis(withoutPointsOnEdges(outline), { short: true, ...(along ? { along } : {}) });
+  const length = piece ? Math.hypot(piece.end.x - piece.start.x, piece.end.y - piece.start.y) : 0;
+  return piece && length < piece.thickness && (along || length >= piece.thickness / 2) ? piece : null;
+}
+
+/**
+ * A wall's footprint read as one straight piece of one thickness: a rectangle, or (after dropping points on a
+ * straight edge) a rectangle or a four-corner piece whose ends are cut at an angle. `outline` is the footprint as
+ * read; `angled` is set when an end isn't square. Null when it is none of these.
+ */
+export function straightPieceAxis(outline: readonly Vec2[]): { readonly axis: PlanAxis; readonly outline: readonly Vec2[]; readonly angled: boolean } | null {
+  const plain = rectangleAxis(outline);
+  if (plain) return { axis: plain, outline, angled: false };
+  const corners = withoutPointsOnEdges(outline);
+  const square = rectangleAxis(corners);
+  if (square) return { axis: square, outline: corners, angled: false };
+  const cut = angledEndsAxis(corners);
+  return cut ? { axis: cut, outline: corners, angled: true } : null;
+}
+
+/** Plan area of a closed outline, mm². */
+export function outlineArea(outline: readonly Vec2[]): number {
+  let s = 0;
+  for (let i = 0; i < outline.length; i++) {
+    const p = outline[i];
+    const q = outline[(i + 1) % outline.length];
+    if (p && q) s += p.x * q.y - q.x * p.y;
+  }
+  return Math.abs(s / 2);
+}
+
+/** The outline's centre (vertex mean). */
+export function outlineCentre(outline: readonly Vec2[]): Vec2 {
+  const n = Math.max(outline.length, 1);
+  return { x: outline.reduce((s, p) => s + p.x, 0) / n, y: outline.reduce((s, p) => s + p.y, 0) / n };
+}
+
+/** Whether a plan rectangle's sides run east-west and north-south (within half a degree). */
+export function axisAligned(outline: readonly Vec2[]): boolean {
+  const [a, b] = outline;
+  if (!a || !b) return false;
+  const angle = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
+  const off = Math.abs(((angle % 90) + 90) % 90);
+  return off < 0.5 || off > 89.5;
+}
+
+function centroid3(points: readonly ImportPoint[]): ImportPoint {
+  const n = Math.max(points.length, 1);
+  return { x: points.reduce((s, p) => s + p.x, 0) / n, y: points.reduce((s, p) => s + p.y, 0) / n, z: points.reduce((s, p) => s + p.z, 0) / n };
+}
+
+function dedupe(points: readonly Vec2[]): Vec2[] {
+  const out: Vec2[] = [];
+  for (const p of points) {
+    const last = out[out.length - 1];
+    if (!last || Math.hypot(p.x - last.x, p.y - last.y) > 0.5) out.push(p);
+  }
+  const first = out[0];
+  const last = out[out.length - 1];
+  if (first && last && out.length > 1 && Math.hypot(first.x - last.x, first.y - last.y) <= 0.5) out.pop();
+  return out;
+}
+
+/** Round a plan point to 0.1 mm, as kernel commands do (never `-0`). */
+export function roundPlan(p: Vec2): Vec2 {
+  return { x: Math.round(p.x * 10) / 10 + 0, y: Math.round(p.y * 10) / 10 + 0 };
+}
+/** Pieces of a wall count as on one line, of one thickness and of one height, to this, mm. */
+const PIECE_RUN_MM = 0.5;
+
+export interface PieceRun {
+  /** The line through the pieces' middle, from the first piece's outer end to the last's. */
+  readonly start: Vec2;
+  readonly end: Vec2;
+  readonly thickness: number;
+  /** Bottom and top heights, mm. */
+  readonly bottom: number;
+  readonly top: number;
+  /** The gaps between the pieces, each as its two ends' distances from `start`, mm, in order. */
+  readonly gaps: readonly (readonly [number, number])[];
+  /** Set when an outer end is cut at an angle: the four outer corners, round the run. */
+  readonly angledFootprint?: readonly Vec2[];
+}
+
+/**
+ * The solid as two or more upright four-corner pieces on one line, of one thickness and one height, with a gap
+ * between each piece and the next, or null. Some exporters write a wall with doors this way: a piece on each side
+ * of each door and a full-height gap where the door goes. The line runs along the longest piece (a short stub beside
+ * a door can be shorter than it is thick), or across it when every piece is such a stub; every piece's sides must
+ * lie on the same two lines. Each end facing a gap is square; the run's two outer ends may be cut at an angle (a
+ * mitred corner), no sharper than 30 degrees, and the line then ends at the middle of that end.
+ */
+export function pieceRun(geometry: ImportGeometry): PieceRun | null {
+  if (geometry.unread || geometry.extrusions.length < 2) return null;
+  const pieces: { prism: VerticalPrism; corners: Vec2[]; axis: PlanAxis }[] = [];
+  for (const e of geometry.extrusions) {
+    const prism = prismOf(e);
+    const corners = prism ? withoutPointsOnEdges(prism.outline) : null;
+    const axis = corners ? (rectangleAxis(corners) ?? angledEndsAxis(corners)) : null;
+    if (!prism || !corners || !axis) return null;
+    pieces.push({ prism, corners, axis });
+  }
+  const length = (a: PlanAxis): number => Math.hypot(a.end.x - a.start.x, a.end.y - a.start.y);
+  const longest = pieces.reduce((a, b) => (length(b.axis) > length(a.axis) ? b : a));
+  const l = length(longest.axis);
+  if (!(l > 0)) return null;
+  for (const prism of pieces.map((piece) => piece.prism)) {
+    if (Math.abs(prism.bottom - longest.prism.bottom) > PIECE_RUN_MM || Math.abs(prism.top - longest.prism.top) > PIECE_RUN_MM) return null;
+  }
+  const u = { x: (longest.axis.end.x - longest.axis.start.x) / l, y: (longest.axis.end.y - longest.axis.start.y) / l };
+  const run = runAlong(pieces.map((piece) => piece.corners), u) ?? runAlong(pieces.map((piece) => piece.corners), { x: -u.y, y: u.x });
+  return run ? { ...run, bottom: longest.prism.bottom, top: longest.prism.top } : null;
+}
+
+/**
+ * Pieces whose sides lie on the same two lines running along `u`, two corners on each, with a gap between each piece
+ * and the next; ends facing a gap square, outer ends square or cut at an angle.
+ */
+function runAlong(pieces: readonly Vec2[][], u: Vec2): Omit<PieceRun, "bottom" | "top"> | null {
+  const along = (q: Vec2): number => q.x * u.x + q.y * u.y;
+  const across = (q: Vec2): number => -q.x * u.y + q.y * u.x;
+  const first = (pieces[0] as Vec2[]).map(across);
+  const lo = Math.min(...first);
+  const hi = Math.max(...first);
+  // Each piece's corners on the low line and on the high line, in order along `u`.
+  const spans: { low: Vec2[]; high: Vec2[]; from: number; to: number }[] = [];
+  for (const corners of pieces) {
+    const byAlong = (p: Vec2, q: Vec2): number => along(p) - along(q);
+    const low = corners.filter((q) => Math.abs(across(q) - lo) <= PIECE_RUN_MM).sort(byAlong);
+    const high = corners.filter((q) => Math.abs(across(q) - hi) <= PIECE_RUN_MM).sort(byAlong);
+    if (low.length !== 2 || high.length !== 2) return null;
+    spans.push({ low, high, from: Math.min(along(low[0] as Vec2), along(high[0] as Vec2)), to: Math.max(along(low[1] as Vec2), along(high[1] as Vec2)) });
+  }
+  spans.sort((p, q) => p.from - q.from);
+  const square = (a: Vec2, b: Vec2): boolean => Math.abs(along(a) - along(b)) <= PIECE_RUN_MM;
+  const head = spans[0] as (typeof spans)[number];
+  const tail = spans[spans.length - 1] as (typeof spans)[number];
+  for (const [i, s] of spans.entries()) {
+    if (i > 0 && !square(s.low[0] as Vec2, s.high[0] as Vec2)) return null;
+    if (i < spans.length - 1 && !square(s.low[1] as Vec2, s.high[1] as Vec2)) return null;
+  }
+  // An outer end cut at an angle ends the line at the middle of that end.
+  const t0 = (along(head.low[0] as Vec2) + along(head.high[0] as Vec2)) / 2;
+  const t1 = (along(tail.low[1] as Vec2) + along(tail.high[1] as Vec2)) / 2;
+  const gaps: [number, number][] = [];
+  for (let i = 1; i < spans.length; i++) {
+    const g0 = (spans[i - 1] as (typeof spans)[number]).to;
+    const g1 = (spans[i] as (typeof spans)[number]).from;
+    if (g1 - g0 < PIECE_RUN_MM) return null;
+    gaps.push([g0 - t0, g1 - t0]);
+  }
+  const mid = (lo + hi) / 2;
+  const at = (t: number): Vec2 => ({ x: t * u.x - mid * u.y, y: t * u.y + mid * u.x });
+  const angled = !square(head.low[0] as Vec2, head.high[0] as Vec2) || !square(tail.low[1] as Vec2, tail.high[1] as Vec2);
+  return {
+    start: at(t0),
+    end: at(t1),
+    thickness: hi - lo,
+    gaps,
+    ...(angled ? { angledFootprint: [head.low[0] as Vec2, tail.low[1] as Vec2, tail.high[1] as Vec2, head.high[0] as Vec2] } : {}),
+  };
+}
+
+/** Layers of a wall count as side by side, and of one height, to this, mm. */
+const LAYER_MM = 0.5;
+
+export interface LayerStack extends VerticalPrism {
+  /** Each layer's thickness, from one face to the other, mm. */
+  readonly layers: readonly number[];
+  /** The way the layers run (a unit vector in plan): the wall's length is along it. */
+  readonly along: Vec2;
+}
+
+/**
+ * The solid as two or more upright four-corner pieces of one height laid side by side, each a strip between two
+ * lines that run one way, so together they make one footprint: or null. Some exporters write a wall of several
+ * material layers (a timber frame with a board on each face) as one solid per layer. Each layer's side must meet
+ * the next one's along its whole length, so their ends are cut in the same places; `outline` is the footprint they
+ * make together, with a corner where each layer's end meets the next (on a straight end, a point on an edge).
+ */
+export function layerStack(geometry: ImportGeometry): LayerStack | null {
+  if (geometry.unread || geometry.extrusions.length < 2) return null;
+  const pieces: { prism: VerticalPrism; corners: Vec2[] }[] = [];
+  for (const e of geometry.extrusions) {
+    const prism = prismOf(e);
+    const corners = prism ? withoutPointsOnEdges(prism.outline) : null;
+    if (!prism || !corners || corners.length !== 4) return null;
+    pieces.push({ prism, corners });
+  }
+  const first = pieces[0] as (typeof pieces)[number];
+  for (const { prism } of pieces) if (Math.abs(prism.bottom - first.prism.bottom) > LAYER_MM || Math.abs(prism.top - first.prism.top) > LAYER_MM) return null;
+  // Try the first piece's two side directions as the way the layers run.
+  for (const i of [0, 1]) {
+    const a = first.corners[i] as Vec2;
+    const b = first.corners[i + 1] as Vec2;
+    const l = Math.hypot(b.x - a.x, b.y - a.y);
+    if (l < 1) continue;
+    const u = { x: (b.x - a.x) / l, y: (b.y - a.y) / l };
+    const stack = stackAlong(pieces.map((p) => p.corners), u);
+    if (stack) return { ...stack, bottom: first.prism.bottom, top: first.prism.top, along: u };
+  }
+  return null;
+}
+
+/** Four-corner pieces as strips running along `u`, side by side across it; their footprint and thicknesses, or null. */
+function stackAlong(pieces: readonly Vec2[][], u: Vec2): { outline: Vec2[]; layers: number[] } | null {
+  const across = (p: Vec2): number => -p.x * u.y + p.y * u.x;
+  const along = (p: Vec2): number => p.x * u.x + p.y * u.y;
+  const strips: { lo: number; hi: number; low: Vec2[]; high: Vec2[] }[] = [];
+  for (const corners of pieces) {
+    const sides = corners.map(across);
+    const lo = Math.min(...sides);
+    const hi = Math.max(...sides);
+    const low = corners.filter((_, k) => Math.abs((sides[k] as number) - lo) <= LAYER_MM).sort((p, q) => along(p) - along(q));
+    const high = corners.filter((_, k) => Math.abs((sides[k] as number) - hi) <= LAYER_MM).sort((p, q) => along(p) - along(q));
+    if (hi - lo < LAYER_MM || low.length !== 2 || high.length !== 2) return null;
+    strips.push({ lo, hi, low, high });
+  }
+  strips.sort((p, q) => p.lo - q.lo);
+  const near = (p: Vec2, q: Vec2): boolean => Math.hypot(p.x - q.x, p.y - q.y) <= LAYER_MM;
+  for (let k = 1; k < strips.length; k++) {
+    const below = strips[k - 1] as (typeof strips)[number];
+    const above = strips[k] as (typeof strips)[number];
+    if (!near(below.high[0] as Vec2, above.low[0] as Vec2) || !near(below.high[1] as Vec2, above.low[1] as Vec2)) return null;
+  }
+  const bottom = strips[0] as (typeof strips)[number];
+  // Round the footprint: up one end through each layer's corner, down the other.
+  const outline = [bottom.low[0] as Vec2, bottom.low[1] as Vec2, ...strips.map((s) => s.high[1] as Vec2), ...[...strips].reverse().map((s) => s.high[0] as Vec2)];
+  return { outline: dedupe(outline), layers: strips.map((s) => s.hi - s.lo) };
+}

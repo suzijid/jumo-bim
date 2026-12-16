@@ -1,0 +1,786 @@
+# MutinyBIM web app
+
+The hosted MutinyBIM app: free accounts, a person's saved models (and the
+ones shared with them), the full
+Building Model editor in the browser, the model server those models sync
+through, bring-your-own-AI settings, and the tool server outside assistants
+(Claude, ChatGPT, Grok, Cursor) reach over the internet at `/mcp`.
+
+It is one Node process with no framework: accounts live in a SQLite file
+(`node:sqlite`), each model (Main and its history, every branch with its own
+edits, every saved version) is kept as one file next to it, and models are
+served in the same process through the sync protocol the model server speaks.
+Every page is drawn with the MutinyBIM primitives and theme the editor uses
+(`packages/bim-ui`), light, dark or the computer's setting.
+
+```bash
+npm install
+npm run web          # http://127.0.0.1:3100
+```
+
+Sign up with any email and password, make a model, open it. Make a second
+account in a private window and share the model with it to edit together.
+
+## What it does
+
+| Page | What a person does there |
+| --- | --- |
+| `/` | Reads what this is; signs up or logs in. |
+| `/signup`, `/login` | Email and password, or a configured sign-in provider ("Log in with …"). |
+| `/forgot`, `/reset/<link>` | Getting back in without email: a linked sign-in, or a one-time link from the operator. |
+| `/models` | Their models and the ones shared with them; makes one (blank or the sample); renames; deletes (asks first, and deletes the model's stored files with it). |
+| `/models/<model>/share` | The owner shares with an existing account by email, to view or to edit; changes or removes it (asks first). |
+| `/models/<model>/files` | The model's printed and issued drawing sets, newest first, each with a Download button. Anyone who can open the model sees the page and can download, view-only included. |
+| `/m/<model>` | The editor. The bar above it has the way back, the theme toggle, **Ask AI** and **Connect an assistant**; "View only" on a model shared to view. |
+| `/settings` | Their name; password; linking a sign-in provider; **Your AI**: their own provider key, kept only in their browser. |
+| `/connect` | The address to paste into Claude, ChatGPT, Grok or Cursor (`<this app>/mcp`), the assistants they have signed in (and Sign out), and agent keys for a tool server on their own computer. |
+| `/oauth/authorize` | "Let “<assistant>” use your models?": Allow or Don't allow. |
+| `/approvals`, `/approvals/<id>` | Changes an assistant proposed when it couldn't ask the person itself: exactly what changes, Approve or Decline. The header's Approvals link counts what is waiting; every signed-in page and the editor show a notice with Approve / Decline while any wait (the editor and the header re-check `/api/hosted/approvals/waiting`, the signed-in person's own requests, every few seconds). |
+
+### Bring your own AI
+
+The app pays for no AI and has no AI account. Two ways to use one:
+
+- **Ask AI** in the editor sends a question and a summary of the model from
+  the person's browser straight to their provider (Anthropic, OpenAI, xAI, or
+  any OpenAI-style address) with the key they pasted in Settings. The key is
+  kept in that browser's storage only; it never reaches this server.
+- **Connect an assistant** by address: paste `https://<this app>/mcp` into
+  the assistant (below). Or run the tool server on your own computer with
+  an agent key (`mbk_…`, shown once, stored as a digest):
+  `node packages/bim-mcp/bin/mutinybim-mcp.mjs --model-server "wss://<this app>/sync?key=mbk_…" --model <model id>`.
+  Every change the assistant proposes asks the person first.
+
+### Outside assistants over the internet
+
+`/mcp` is MCP Streamable HTTP with MCP's own sign-in, so an assistant connects
+by address and the person signs in; there is no key to paste.
+
+- **Tools.** `/mcp` lists only the core pack (the script tools, four reads
+  and `bim_enable_pack`; ten at most). Every other family is opt-in:
+  `/packs/<family>/mcp` is the core plus that family, or the assistant turns
+  one on in the session with `bim_enable_pack` (the tool list changes with
+  `notifications/tools/list_changed`). The core, the families and the
+  switch come from `@permitzip/bim-mcp`; the app only hosts them.
+- **Sign-in** (the MCP authorization spec): protected resource metadata at
+  `/.well-known/oauth-protected-resource/mcp` (and per family), authorization
+  server metadata at `/.well-known/oauth-authorization-server`, dynamic
+  client registration at `/oauth/register` and client ID metadata documents
+  (an https `client_id`, fetched only from public addresses), authorization
+  code with PKCE (S256 only), the `resource` parameter checked, `iss` on every
+  redirect. Public clients only; no client secrets. Access tokens last an
+  hour; refresh tokens 30 days and rotate (using one twice ends the sign-in).
+  Tokens are stored as digests and reach only the tool server.
+- **Rights.** An assistant acts for the person who signed it in: their models
+  and the ones shared with them, nothing else. A model shared view-only can
+  be read and is refused for every change before the person is asked.
+  The model owner's signed-in assistant can read the owner's already-visible
+  internal notes through a model summary or script for that exact saved model
+  or working copy. This does not grant access to a named copy. A personal or
+  team view/edit grant still cannot reveal internal notes. External model
+  exports do not include them.
+- **Approval.** Every change asks the person: in the assistant's own approval
+  box (MCP elicitation) when it has one; otherwise on `/approvals/<id>`
+  (an assistant that can open links is asked to show it). The call waits
+  about a minute; after that the change stays on the page for 30 minutes and
+  lands the moment the person approves it. If the hosted script has visible
+  plan linework, approval goes to that page even when the assistant has a
+  text approval box. The person can toggle saved, proposed and overlay views
+  of affected outlines from the exact checked model or copy revision. This
+  view shows only supported 2D plan shapes, not a full model, 3D geometry, or
+  every property change. Reading it saves no model change or file. A stale
+  proposal asks for a fresh preview, and a proposal that lost its copy approval
+  permission cannot be reopened. If the original script call timed out, the
+  assistant must send the exact checked apply call again after approval. The
+  same page can return the script for changes with a note and one optional
+  plan pin. Returning closes that approval without changing the model or
+  saving a file. The note is carried only by the original authorized MCP
+  connection's waiting apply or exact retry, including after a server restart.
+  A different connection never gets the note. The pin uses coordinates on
+  the checked plan picture. The recipient also gets the approximate model
+  coordinates on that level. A revised preview needs
+  a fresh approval.
+- **Scripts** run here (`bim_run_script`, `bim_check_output`,
+  `bim_apply_output`, `bim_save_part_type`): a preview changes nothing, and
+  its result lands only after the person approves it, as one undo step. Each
+  run is in the sealed script box below. An assistant that runs the
+  open-source kit itself can still send its output to `bim_apply_output`.
+  A script is sent once: it is kept in the account database for 36 hours
+  under a short id, so the assistant names the id to preview it, to fix it
+  (exact replacements) and to land it, also after a restart. Only the
+  person who sent it can use the id.
+- **Its name.** The assistant's changes, and the editor's list of who is
+  here, carry the name it registered with ("Claude", "ChatGPT"), marked as an
+  agent.
+- **Restarts.** Sessions and waiting approvals are kept in the account
+  database. After a restart an assistant carries on in the same session
+  (the same agent run, the families it turned on), and a change approved
+  after the restart still lands.
+
+### The sealed script box
+
+The scripts run by the open runner (`@permitzip/bim-script-runner`, the same
+two files a host app and the local tool server use), each run inside a box on
+this machine made with bubblewrap, a Linux sandbox that needs no root:
+
+- **No network.** The box has a network of its own with no connections in
+  it: a script can't reach the internet, this app, or anything else.
+- **Nothing of ours.** It starts from an empty file system holding only the
+  system's programs (`/usr`, read-only), the runner (read-only) and the one
+  request (the script and the slice of the model it asked to read). The
+  account database, model files, settings and this app's code aren't in it.
+- **Nobody.** Its own user ("nobody"), process list and hostname, every
+  privilege dropped, no settings or keys in its environment.
+- **Limits.** The runner's caps (1 GB of JavaScript memory, 30 s, 2 MB of
+  output), CPU time and open files capped, and the box goes first if the
+  machine runs short of memory, so a script that hogs memory is stopped
+  before the app is. Inside, Node's permission model also forbids file
+  writes, child processes and workers, and the script sees only the kit.
+- **Turns.** One run at a time per person, two at once on the machine
+  (`MUTINYBIM_WEB_SCRIPT_RUNS`), two more waiting per person; past that the
+  assistant is told to wait.
+- **Checked first.** At start the app tries the box once: if it reaches a
+  network, writes to the system folder, sees a setting or runs as the app's
+  user, scripts are refused in words rather than run unsealed.
+
+What the box shares with the app is the machine's kernel; a kernel flaw is
+the one way out of it. The next step, when traffic warrants it, is the same
+box on a separate machine that holds no data.
+
+## Settings
+
+All optional; read once at start.
+
+| Variable | Default | What |
+| --- | --- | --- |
+| `MUTINYBIM_WEB_PORT` | `3100` | Port. |
+| `MUTINYBIM_WEB_HOST` | `127.0.0.1` | Listen address (`0.0.0.0` in a container). |
+| `MUTINYBIM_WEB_ORIGIN` | `http://127.0.0.1:<port>` | The public address, e.g. `https://app.example.com`. Cookies are `Secure` when it is https. |
+| `MUTINYBIM_WEB_DATA` | `./mutinybim-web-data` | Folder for `accounts.sqlite`, `models/` and the editor build. Put it on a persistent disk. |
+| `MUTINYBIM_WEB_MODEL_LIMIT` | `25` | Models one account may own. |
+| `MUTINYBIM_WEB_SIGNUP` | `open` | `closed` stops new email sign-ups. |
+| `MUTINYBIM_WEB_PROVIDERS` | none | JSON array of sign-in providers, below. |
+| `MUTINYBIM_WEB_QUOTE` | none (off) | Optional quote link, below. Leave unset. |
+| `MUTINYBIM_WEB_SCRIPTS` | `sealed` | Where outside assistants' scripts run: `sealed` (the box above; Linux with bubblewrap, as in the image), `off`, or `local` (plain processes on this computer; allowed only when the public address is a loopback address). |
+| `MUTINYBIM_WEB_SCRIPT_RUNNER` | `/usr/local/lib/mutinybim/script-runner` | The runner's two built files (the image builds them there, root-owned). |
+| `MUTINYBIM_WEB_SCRIPT_RUNS` | `2` | Scripts running at once on this machine; each may use about 1.2 GB. |
+| `MUTINYBIM_WEB_LINK_KEY` | none (linked hosts off) | A secret of 32+ characters. The app keeps the passes linked hosts issue (below) encrypted under it (AES-256-GCM). Unset: linked hosts are off, and My models says so. |
+| `MUTINYBIM_WEB_LINK_KEY_PREVIOUS` | none | The key before the current one, while a new key rolls in: passes kept under it still open, and are written back under the current key when read. |
+| `MUTINYBIM_WEB_SUPABASE_URL` | none | Optional Supabase project URL (`https://<ref>.supabase.co`). Turns on Supabase Auth (email sign-up/login, password-reset emails, and Continue with Google). Leave unset for self-contained local email/SQLite mode. |
+| `MUTINYBIM_WEB_SUPABASE_PUBLISHABLE_KEY` | none | Supabase publishable (or anon) key; required when `MUTINYBIM_WEB_SUPABASE_URL` is set. |
+| `MUTINYBIM_WEB_SUPABASE_SECRET_KEY` | none | Optional Supabase secret (`service_role`) key. When set, stores app records (users, sessions, model metadata, shares, assistant grants) in Supabase Postgres. Apply the SQL files in `db/migrations/` in filename order before starting the new version. |
+| `MUTINYBIM_WEB_SUPABASE_GOOGLE` | `1` | Set to `0` to hide the **Continue with Google** button when Supabase Auth is enabled. |
+| `MUTINYBIM_WEB_TRUST_PROXY` | auto (`1` when `FLY_APP_NAME` is set) | Trusts `Fly-Client-IP` / `X-Forwarded-For` for sign-in and OAuth registration rate limits behind a reverse proxy. |
+| `MUTINYBIM_WEB_MAIL` | `off` | `smtp` enables address confirmation emails and, in local-account mode, password reset emails. |
+| `MUTINYBIM_WEB_MAIL_URL` | none | The SMTP server, with its sign-in: `smtps://user:password@smtp.example.com:465`, or `smtp://…:587`, which must upgrade with STARTTLS unless the server is this computer. It holds a password, so set it as a secret (for example `fly secrets set`), never in a file. Required when mail is on. |
+| `MUTINYBIM_WEB_MAIL_FROM` | none | The sender, such as `MutinyBIM <no-reply@app.example.com>`. Required when mail is on. The startup log shows only its domain. |
+| `MUTINYBIM_WEB_STORAGE` | `disk` | Set to `s3` for a [private bucket](#private-bucket). |
+
+### Supabase Auth & Google sign-in
+
+Set `MUTINYBIM_WEB_SUPABASE_URL` and `MUTINYBIM_WEB_SUPABASE_PUBLISHABLE_KEY` to delegate email/password sign-up, password-reset emails, and **Continue with Google** (OAuth 2.0 PKCE) to a Supabase project:
+
+1. If Postgres stores the app's accounts, apply each unapplied SQL file in `apps/mutinybim-web/db/migrations/` in filename order before updating the app.
+   The handover migration adds the shared quota check, creation reservations and ownership offers. The next migration, `20261126000000_team_model_access.sql`, adds team grants and the queries used to open and list models.
+   The sign-in code uses the account lookup and creation functions in `20261126040000_supabase_user_identity.sql`. The Files page reads and writes through `20261130000000_model_files.sql`. SQLite handles the update automatically.
+2. In Supabase Auth → URL Configuration, add `<MUTINYBIM_WEB_ORIGIN>/auth/supabase/callback` to **Redirect URLs**.
+3. Keep **Confirm email** on (Supabase Auth → Sign In / Providers → Email). With it off, Supabase treats every address as confirmed at sign-up.
+4. In Supabase Auth → Providers → Google, enable Google and add your Google OAuth Client ID and Client Secret (with Google's authorized redirect URI set to `https://<project-ref>.supabase.co/auth/v1/callback`).
+5. Optionally set `MUTINYBIM_WEB_SUPABASE_SECRET_KEY` (as a secret on your deployment host) to store all app metadata tables in Supabase Postgres instead of local SQLite. If migrating an existing deployment off SQLite, copy existing rows first with `node --import tsx apps/mutinybim-web/src/migrate-sqlite.ts` (supports `--dry-run`).
+
+A first Google sign-in can link an existing MutinyBIM account when Supabase confirms the address, Google verifies that same address, and Google is the only linked provider. If those details are missing, use the existing account's password. Later sign-ins use the saved account link.
+
+Finish every copy pass before enabling writes on Postgres. Replaying an older
+SQLite snapshot can restore a share that someone removed on Postgres.
+
+### Sign-in providers
+
+`MUTINYBIM_WEB_PROVIDERS` is a JSON array of OIDC providers. Each entry takes `id`, `label`, and `issuer`, plus optional `clientId`, `scope`, `clientName`, `domains` (e.g. `["example.com"]` to show a one-time dismissible *"Link your Example account?"* prompt on My models when someone signs in with a matching email domain), and `models` (for linked hosts).
+
+Any OAuth 2.1 / OpenID Connect server that publishes its metadata and a
+UserInfo endpoint. The app is a public client (authorization code with PKCE,
+no client secret). Without a `clientId` it registers itself with the
+provider (RFC 7591) and remembers the id.
+
+```bash
+MUTINYBIM_WEB_PROVIDERS='[{"id":"example","label":"Log in with Example","issuer":"https://id.example.com","clientName":"MutinyBIM","scope":"identity"}]'
+```
+
+`scope` defaults to `openid email profile`. A provider that offers an
+identity-only scope (name and email, no other access) should be given that
+one, as above.
+
+The provider's access token is used once, to ask UserInfo who signed in, and
+then dropped; it is never stored or logged.
+
+When a configured provider returns the JSON boolean `email_verified: true` in
+UserInfo, the app records confirmation for the matching account email at sign-in
+or when the person links that provider in Settings. Changing the account email
+clears its confirmation. Older accounts can gain confirmation on their next verified sign-in.
+
+### Linked hosts
+
+A provider can also be a *linked host*: a service that keeps building models
+of its own (a firm's project models) and lets the people who sign in with it
+open them from here. Give the provider a `models` object
+([docs/LINKED-HOSTS.md](../../docs/LINKED-HOSTS.md) is the contract the host
+implements):
+
+```bash
+MUTINYBIM_WEB_PROVIDERS='[{"id":"example","label":"Log in with Example","issuer":"https://id.example.com","clientName":"MutinyBIM","scope":"identity",
+  "models":{"label":"Example projects","scope":"models:open","list":"https://id.example.com/api/models","mcp":"https://id.example.com/api/mcp","token":"https://id.example.com/api/models/token","revoke":"https://id.example.com/oauth/revoke"}}]'
+```
+
+Right after someone's first sign-in with that provider, the app asks once
+whether to show their projects too; yes sends them to the host to allow a
+narrow pass (the `models.scope`) that opens building models only. My models
+then lists the host's models under the person's own (each with Open in the
+host, in a new tab), and assistants connected here can read them and propose
+changes. The host decides on every call what the person may see and change;
+changes ask the person here first, exactly as for their own models; scripts on
+those models run on the host's machines; other tool families don't reach
+them. Settings → Ways to log in turns it off (the pass is handed back). The
+pass is kept only as ciphertext under `MUTINYBIM_WEB_LINK_KEY`; nothing from
+the host is copied here but the list. Unlinking, or the host being down,
+never touches the person's own models. A provider account whose email
+already has a password account here is not merged silently: the person logs in
+with the password and links the provider under Settings.
+
+### Shared reviews (optional)
+
+By default there is no Reviews button or outbound request. A deployment
+can connect a trusted review service. A signed-in person opens **Reviews** to see **Shared
+reviews** from a model to read summaries for its current saved revision.
+Switching copies closes the old review. Refresh checks the saved revision
+again. Reading a review never accepts a change or grants model access.
+
+Set both server variables or leave both unset.
+
+- `MUTINYBIM_WEB_REVIEWS_URL` is a fixed HTTPS endpoint on a separate origin.
+  Local tests can use HTTP when both servers are on loopback.
+- `MUTINYBIM_WEB_REVIEWS_KEY` is a dedicated service credential (32–512
+  printable non-space ASCII characters). Keep it in the server secret store.
+  Use a separate key for each deployment.
+
+After checking access, the web server sends the service a JSON POST with
+`Authorization: Bearer <service key>`. The request contains the hosted
+account ID, base model ID, bare copy ID (null on Main) and saved revision.
+The server also sends `X-Review-Session-Id`, the non-secret UUID of the
+current browser sign-in. An embedded provider receives it as `sessionId`.
+Use it to scope a lookup to one sign-in, even when the same account is open
+twice. It grants no access by itself. The server never forwards the browser
+cookie or a token hash. Legacy sessions without a UUID need a fresh sign-in.
+Only configure a service trusted to receive these identifiers.
+
+```json
+{"userId":"example-user","modelId":"m-example","branch":null,"revision":7}
+```
+
+The service must authenticate its caller, resolve those identifiers in that
+deployment and independently check the person's right to each summary.
+Return HTTP 200 with an application/json response such as
+
+```json
+{"reviews":[{"title":"Roof clearance","firm":"River Workshop","summary":"Allow space above the ceiling.","revision":7}]}
+```
+
+Return an empty list only for a successful lookup with no visible reviews.
+Return 403 or 404 when the sign-in cannot read this selection. Both show the
+same access guidance. Use 503 for an outage so the person can try again. The reader allows
+five seconds, 512 KiB and 50 reviews. Titles and firm names are limited to
+160 characters each, summaries to 2,000. Use readable single-line text.
+The app checks access and the saved revision again before displaying results.
+For an embedded deployment, supply a typed `reviews` callback to
+`createApp` instead. It returns the same array.
+
+#### Optional firm choice
+
+Set `MUTINYBIM_WEB_REVIEW_CONTEXT=1` only when the provider supports choosing
+a firm. Leave it unset for a read-only provider. The editor displays names
+and asks people to choose explicitly. A change applies to all tabs sharing
+the same sign-in. It grants no model access.
+
+The server appends `/context` to the review endpoint and posts the same
+target and sign-in headers to list the current person's choices. For example,
+the provider can respond with
+
+```json
+{"version":"v1","selected":null,"choices":[{"key":"east","name":"East Studio"}]}
+```
+
+Choosing a firm adds `"selection":{"key":"east","version":"v1"}` to the
+context request. The provider must verify current membership, reject a stale
+version with 409 and return the updated choices and a new version. Use unique
+readable names. Keys and versions are opaque letters, digits, underscores
+or hyphens up to 128 characters. The editor hides these references.
+
+Until a firm is selected, no summaries are requested. For each read the
+provider must check `X-Review-Context-Version` together with sign-in, model,
+copy, revision and access. Reject a changed choice before returning any
+summary. Embedded providers can implement `reviews.context` and check the
+second argument of `reviews` for the same version.
+
+#### Optional shared sheet marks
+
+With firm choice enabled, set `MUTINYBIM_WEB_REVIEW_DETAILS=1` to offer
+**Open review** on individual reviews. For a sheet, the editor shows only the
+selected marks on a blank page. It never loads the drawing or its other
+markups. Existing summary-only providers need no changes.
+
+When `X-Review-Details: 1` accompanies the versioned list request, a
+provider can include a unique opaque `detailKey` on a card. Use the same
+character limits as firm keys. Bind it to this publication, sheet, person,
+sign-in, firm choice, model, copy and revision. Replace it whenever the
+published content changes. Never treat a key as permission.
+
+On opening the card, the server checks the current firm and list, then
+posts the same target with `detailKey` to the endpoint suffixed by
+`/detail`. The same sign-in, context version and details headers apply.
+The provider must recheck access and the exact publication before
+returning just that projection. For example,
+
+```json
+{"detailKey":"plan-east","revision":7,"sheet":{"name":"Lobby plan","width":1000,"height":600},"markups":[{"shape":"rect","x1":240,"y1":100,"x2":760,"y2":300}]}
+```
+
+Use a readable sheet name of up to 160 characters. Page width and height
+are integers from 1 to 1000. Supply 1 to 32 nonempty lines (`line`) or
+rectangles (`rect`). Each endpoint is an integer measured from the top
+left within the page. Return 403 or 404 for unavailable material and 409
+for a stale selection. The server checks the firm, sign-in and saved
+revision again before display. Embedded providers implement
+`reviews.detail(target, contextVersion, detailKey)`. By default this is
+an on-demand read.
+
+#### Keep a shared sheet open only while access is confirmed
+
+With firm choice and shared sheet marks enabled, set
+`MUTINYBIM_WEB_REVIEW_WATCH=1` to require a live access check. The editor
+first opens a same-origin POST to the review route suffixed by `/watch`.
+The server calls the provider at `/watch` with the same target, detail key
+and sign-in headers as `/detail`. Embedded providers implement
+`reviews.watch(target, contextVersion, detailKey, signal)` and return a
+streaming Response. Stop the stream and release resources on abort.
+
+The provider must confirm the current sign-in, membership, firm choice,
+model, copy, revision and exact publication before each pulse. Send HTTP
+200 and `application/octet-stream`. Flush one byte of value 1 immediately
+and every 15 seconds while access is valid. End the stream as soon as
+access changes or cannot be checked. Disable caching, transformation and
+buffering. The first pulse permits the editor to request the marks,
+which still require a fresh authorization check. A disconnect, invalid
+pulse or 30 seconds of silence (including startup) clears the open sheet.
+The user can refresh to start again. There is no automatic retry.
+
+#### Keep a review list open only while access is confirmed
+
+Set `MUTINYBIM_WEB_REVIEW_LIST_WATCH=1` in addition to all three review
+options above. The server asks the provider for a versioned list with
+`X-Review-List-Watch: 1`. Include an opaque 43-character base64url
+`listKey` beside `reviews` for each nonempty result. Bind it to this
+sign-in, firm version, model, copy, revision and the entire visible list.
+Change the key whenever any visible review or its access changes. A key
+identifies a snapshot and never grants access.
+
+The editor initially receives just the firm context, saved revision and
+list reference. It opens one `/watch` stream for the list. The provider
+receives the same list header and target with `listKey` instead of a
+sheet key. Check the whole snapshot before every pulse and end the stream
+on a change. After the first pulse, the editor posts the same reference,
+version and revision to its own `/list` endpoint for a freshly authorized
+read. A changed snapshot or firm discards the result. Empty lists require
+no stream. Opening a sheet replaces the list watch. Returning to reviews
+starts over with the current list. Embedded hosts implement both
+`reviews.listWatch.read` and `reviews.listWatch.watch`.
+
+#### Publish a recorded review
+
+An embedded host can opt in with `reviews.publication(target, input, current)`
+and `reviews.context`. The HTTP reader cannot enable publication. A selected
+firm may publish even when it receives no reviews. For this reason the
+editor can offer the publication controls when the inbox is unavailable.
+The presence of the controls grants no rights.
+
+The editor posts to `/api/hosted/models/:modelId/reviews/publication` using
+the existing session, current firm version and optional working copy.
+Send `X-Review-Firm` with `encodeURIComponent` of the displayed selected
+name on each request. A renamed firm invalidates the stale screen even if
+the version is unchanged. The provider still resolves the actual signer.
+
+- `list` returns up to 12 distinguishable choices for this revision. Show
+  the project, title and summary. Keep keys out of visible text.
+- `preview` takes the selected key and revision. Return the same choice,
+  its sheet and marks, the named audience of up to 50 firms, who may
+  propose an alternative and a confirmation bound to that session and preview.
+  The confirmation screen cannot display a `comparison`, so previews that
+  include one are rejected. Published review details may still include one.
+- `publish` takes that key, revision and confirmation. Recheck the exact
+  review, signer, firm, permissions, audience and contents under the write
+  lock. Bind the confirmation to all of them and the original session.
+  Await `current()` before commit and roll back unless it returns true.
+  Return `{ published: true }` only after durable success. Make retries safe.
+  If the reply is lost, **Retry publication** sends the identical request
+  only when the person clicks it. Recheck access and the entire confirmation
+  on every attempt. Publish once if the first attempt never arrived, or
+  acknowledge the matching publication without repeating delivery. Reject
+  changed contents or recipients. Closing the dialog discards the retry.
+
+The provider issues 43-character base64url keys and confirmations.
+Never accept the browser’s own recipient list or markup as authority.
+
+#### Invite a firm to propose an alternative
+
+An embedded host can supply `reviews.alternative(target, input, current)` to
+`createApp` alongside firm choice, sheet detail and a live sheet watch.
+The HTTP reader alone cannot enable submissions. Keep its credentials
+read-only. The editor offers **Propose an alternative** only for a watched
+sheet whose firm matches the current selection and whose provider permits
+a response. A sketch leaves the model unchanged.
+
+Each call carries a context version, detail key and revision. The host
+must check the current login, firm, invitation, model, working copy,
+revision and publication on every call, including at commit. Await
+`current()` after any waits inside the transaction, before committing a
+write. Roll back unless it returns true. This callback rechecks the
+original sign-in, model share, working copy and revision. Keep the
+provider’s own firm, invitation and publication checks in place.
+
+- `read` returns the saved alternative or `null` for an invited firm
+  without a submission. Deny an uninvited firm with `ReviewAccessDenied`.
+- `preview` returns the checked proposal and a short-lived, opaque
+  confirmation bound to that exact content and context. Only **Submit
+  alternative** confirms the summary and marks the person reviewed.
+- `submit` must reject stale or altered previews and return the saved
+  alternative. Make retries safe. If the reply is lost, **Check submission**
+  reads the saved result without submitting again. A differing result
+  is shown as a conflict.
+
+### Quote link (off)
+
+Unset, there is no quote button, page or wording anywhere, and nothing turns
+it on by default. The code stays for a deployment that later decides to ask a
+services firm for quotes: `MUTINYBIM_WEB_QUOTE` takes a JSON object with
+`label`, `provider`, `url` and an optional `blurb` (see `QuoteConfig` in
+`src/config.ts`). Set it only on purpose.
+
+## Sharing
+
+The owner of a model invites people by email to **Can edit** (edit, make
+branches, save versions) or **View only** (the model server refuses their
+edits). Inviting never looks up whether an account uses the address, so the
+reply is the same either way. Nothing is shared until an account whose
+**confirmed** address matches accepts, from a card on **My models** or from
+the invitation's link. The invitation works for 7 days, only while its inviter
+still owns the model. Only its link's digest is stored.
+
+- **With mail on**, the invitation is emailed. Each address gets at most three
+  invitation emails an hour.
+- **With mail off**, the owner sees the link once, right after inviting, and
+  sends it themselves. The link only points at the invitation: sending it to
+  someone else shares nothing. Without a sign-in provider, the person's address
+  is confirmed by the operator (see Confirmed addresses).
+- The Share page lists open invitations by address. The owner can cancel one,
+  and inviting the same address again replaces it.
+- Shares made before invitations keep working. Changing a share's role needs
+  no invitation.
+
+When a personal share changes, the app rechecks that person's open editors and
+disconnects any whose role changed. Only the model owner shares, renames or
+deletes. Invitations apply to native hosted models only; a linked host's
+models keep that host's own sharing.
+
+For a private working copy, use **Manage → Copies → New copy** and choose
+**Private option**. Its creator can use **Private copies** in the hosted
+editor bar to name model members by their confirmed email. A share gives that
+person view or edit access to that copy, not to Main or a sibling. They still
+need their existing model access. The creator can change or remove their copy
+access. The hosted app disconnects affected copy sessions so the new access
+applies immediately. Main stays open. Work they already saved stays on the copy.
+
+Script exports from a copy are listed under that copy's **Saved copy exports**,
+not in Main's Files. A script proposing edits shows an export manifest but
+cannot produce a download until the exact edit is approved and saved. A
+read-only script can export the copy's saved revision directly. The download
+link does not give access by itself. Each request must still be signed in as
+someone who can open that copy. Issuing or filing drawing sets from a
+restricted copy still does not publish to Main.
+
+**Publish notes** in My models lets a model owner review exact public wording
+for an internal determination note they authored on Main. The approval is for
+the saved revision and note shown. The original stays in internal history,
+while the reviewed wording becomes the determination's public note. Older
+notes without verified authorship remain internal. This path does not grant
+internal-note access to ordinary shared roles or publish notes from copies.
+
+The hosted stores resolve personal and team grants together. A person with
+personal view and team edit can edit. Shared models appear once in **My
+models** and the assistant's model list, with the names of the teams through
+which the person has access. Team owners, managers and ordinary members use
+the role granted to their team. Each model counts toward its individual
+owner's limit. The roster and team-sharing forms are a following feature.
+
+Run the access matrix with `npm test -- --runInBand --runTestsByPath apps/mutinybim-web/__tests__/team-access.test.ts`.
+To exercise the same cases on a migrated disposable PostgREST stack, set
+`MUTINYBIM_TEST_TEAM_SUPABASE_URL` and `MUTINYBIM_TEST_TEAM_SUPABASE_KEY`
+to its gateway URL and test service key. The fixture creates synthetic records.
+
+Under **Transfer ownership**, choose a direct viewer or editor and the access
+you want to keep. The recipient has 14 days to accept in **My models**.
+Acceptance uses one of their model slots. If their account is full, they
+can free a slot and accept the same offer before it expires. The model ID,
+history and other people's shares stay with the model. Removing the
+recipient's share ends the offer.
+
+## Stored files
+
+When an assistant prints or issues a model's drawing set (`bim_print_set_pdf`,
+`bim_issue_set`), the app stores the PDF and adds a row to the
+`model_files` table: which model it belongs to, who made it, its kind
+(`printed_set` or `issued_set`), size, SHA-256 and the model revision it was
+drawn from. The model's **Files** page (linked from **My models**) lists those
+rows, issued sets first and then printed sets, each list newest first. Each
+set names its sheets (read from the record stored beside the PDF), and
+pointing at its kind label says what the kind means. A download is checked
+against the same access as the model itself:
+the owner, personal shares and team shares, view-only included. Anyone else
+gets the same "not here" answer as for a file that doesn't exist. The link the
+tools return (`<this app>/files/<id>`) is that same checked address, so an
+assistant can hand it to the person.
+
+- By default, PDFs live under `<data>/assistant-files/<account>/sets/`. Only the row goes in the database.
+- Sets stored before the table existed are listed once, at the first start
+  with this version. The log line `stored sets listed for their models' Files
+  pages` gives the count.
+- Deleting a model deletes its rows and its stored sets. The model's own
+  snapshot is still only set aside, as before.
+
+### Private bucket
+
+Before switching, copy `assistant-files/` to the same prefix in the bucket. This moves drawing sets, exports and copy receipts. Models still need disk.
+
+Set `MUTINYBIM_WEB_STORAGE=s3` and configure these variables with the prefix `MUTINYBIM_WEB_STORAGE_`.
+
+| Setting | Value |
+| --- | --- |
+| `BUCKET`, `ENDPOINT` | Private bucket name and HTTPS service URL. The app needs ListObjectsV2, HEAD, GET, PUT and DELETE. Startup verifies conditional writes. |
+| `ACCESS_KEY_ID`, `SECRET_ACCESS_KEY` | Set both as secrets. Use a dedicated key limited to the app's bucket and `assistant-files/` prefix. Signed links include the key ID. Disabling the old key during rotation invalidates its outstanding links. |
+| `REGION`, `PATH_STYLE` | Region defaults to `us-east-1`. Set `PATH_STYLE=1` if the bucket name goes in the path. |
+| `DOWNLOADS` | Defaults to `stream` through the app. Use `signed` only if the service honors attachment headers. Anyone with the link can download for five minutes, even after access is revoked. |
+
+## Getting back in
+
+With `MUTINYBIM_WEB_MAIL` off (the default), the app sends no email, so it
+has no emailed reset link. Two ways back:
+
+- **A linked sign-in.** Log in with the linked provider; for ten minutes after
+  that, Settings → Password sets a new password without the old one.
+- **The operator.** On the server, `npm run web:reset-password -- person@example.com`
+  prints a link that sets a new password once, within an hour (only its digest
+  is stored). Using it signs the person out everywhere else.
+
+**With mail on** (`MUTINYBIM_WEB_MAIL=smtp`), Forgot password emails that same
+one-hour link to the account's address. The reply is the same whether or not
+an account uses the address, and the lookup and send happen after it. Each
+address gets at most three reset emails an hour; a request past that changes
+nothing, so the last link sent keeps working. Links and tokens are never
+logged. A send that fails or times out is logged by its error code only, and
+the reply doesn't change. The operator command keeps working. Supabase mode
+keeps sending its own reset emails.
+
+### Confirmed addresses
+
+Each account records when its email address was confirmed (`email_confirmed_at`).
+Accepting an invitation needs a confirmed address; shares that already exist
+keep working. An address is confirmed by:
+
+- a configured sign-in provider whose UserInfo returns `email_verified: true` for
+  that address (see Sign-in providers);
+- a Google sign-in through Supabase, when the Supabase user signs in only through
+  Google and Google reports that address verified;
+- a Supabase sign-up link opened in the same browser that signed up;
+- with mail on, **Settings → Send confirmation link**. The link works once, for
+  24 hours, and only while logged in to the account that asked for it. Only its
+  digest is stored. For a Supabase account with an unconfirmed address, log in
+  with the account password before using the mailed link;
+- the operator, on the server: `npm run web:confirm-email -- person@example.com`.
+  Run it once you know the person controls that inbox. It's the way to confirm
+  an address on a server with no email and no sign-in provider, so its
+  invitations can be accepted.
+
+A Supabase password sign-up confirms nothing by itself: with "Confirm email" off,
+Supabase marks every address confirmed. Changing an account's address clears
+its confirmation.
+
+## Deploying
+
+`Dockerfile` builds an image of this app from the repository root:
+
+```bash
+docker build -f apps/mutinybim-web/Dockerfile -t mutinybim-web .
+docker run -p 3100:3100 -v mutinybim-web-data:/data -e MUTINYBIM_WEB_ORIGIN=http://localhost:3100 mutinybim-web
+```
+
+It needs a long-running server with WebSockets and a persistent disk (a VM or
+a container platform with volumes), not a serverless host. One process serves
+everything; run one copy per data folder. The script box needs a Linux kernel
+that lets an ordinary user make namespaces (Fly.io machines are expected to; the start-up log says either way. Docker's
+default seccomp profile doesn't, so a plain `docker run` reports scripts off).
+Size the machine for the app (3 GB) plus about 1.2 GB per script running at
+once: 8 GB for the default two.
+
+The image starts as root only to give the mounted `/data` to its own user
+(`docker-entrypoint.sh`), then runs the app as that user.
+
+### Fly.io
+
+`fly.toml` is the deployment at `https://app.mutinybim.com`: one machine, one
+volume on `/data`, scripts pinned to `sealed`. The sign-in providers and the
+link key (`MUTINYBIM_WEB_LINK_KEY`, and `_PREVIOUS` while a new key rolls in)
+are Fly secrets set on the app; the operator's own secret tooling should write
+the link key. From the repository root:
+
+```bash
+fly apps create mutinybim-web
+fly volumes create mutinybim_web_data --app mutinybim-web --region iad --size 10 --yes
+fly deploy . --config apps/mutinybim-web/fly.toml --dockerfile apps/mutinybim-web/Dockerfile --ha=false
+fly logs --app mutinybim-web --no-tail | grep "script box"   # must say "the script box is sealed"
+fly certs add app.mutinybim.com --app mutinybim-web
+```
+
+Always pass `--ha=false`: a second machine would start with an empty volume.
+Operator commands run as the app's user:
+`fly ssh console --app mutinybim-web --user mutinybim -C "sh -c 'cd /app && HOME=/tmp MUTINYBIM_WEB_DATA=/data MUTINYBIM_WEB_ORIGIN=https://app.mutinybim.com npm run web:reset-password -- person@example.com'"`.
+
+## Embedded storage backends
+
+An embedded host can also supply `records: (config) => WebStore` independently
+of its login provider. Prepare an asynchronous backend before `createApp`, then
+return it from this synchronous factory. The app passes that exact store to
+the storage factory and closes it after storage cleanup, including failed
+cleanup. Omitting `records` retains the existing configured Supabase or local
+SQLite choice. The host must enforce the records backend’s identity and access
+contract; this option does not provide shared model authority by itself.
+
+A host that needs the verified native session during backend calls can opt into
+`withVerifiedSession(session, action)`. The app looks up the existing cookie in
+its records store for browser requests, and rechecks the exact bound native
+session before each socket message. The callback receives only its persisted
+session ID and account ID, or `null` for anonymous, agent-key or assistant access;
+it receives no bearer or cookie. Run `action` inside the host's explicit verified
+context and independently check its authorization. Cleanup does not require a
+live session. Assistant requests run without consulting the browser account.
+If the records store cannot verify a native socket session, the app closes the
+connection and discards queued messages. Omitting the callback keeps existing
+request and socket behavior.
+
+An embedded host can pass a `storage` factory to `createApp`. It receives
+`{ config, db }` and returns one complete `WebStorage` bundle: `models`,
+`creator`, `files`, `library`, and `close`. The structural contracts live in
+`src/web-storage.ts`; the model publication capability needs only Main's
+sequencer reads and submit operation, plus confirmation that the model saved.
+
+Omitting the factory keeps the existing local constructors, paths and model
+durability. An injected factory supplies every component; there are no
+per-component local fallbacks. Prepare asynchronous connections before calling
+`createApp`. A backend with open-ended retries should supply `beginShutdown`
+to wake those operations and end retries without releasing resources. Forward
+that hook when wrapping local storage. The app then drains active requests,
+tool calls and background work before calling the
+bundle's `close`, then closes the app-owned records store, including when bundle
+cleanup fails. A bundle must not close that shared records store itself.
+
+This extension point does not make a backend safe for multiple replicas.
+The host must provide shared model ownership, durable creation/fork recovery,
+exact branch access, consistent file/library storage and appropriate metadata
+transactions. In particular, `hubFor` must reach the shared model owner rather
+than create a competing local authority. App authentication and route checks
+still apply; backend methods must preserve their documented scope checks.
+
+The bundle covers these web stores, not every local output in the process.
+Assistant tools still use a local drawing-tools host for some non-set outputs,
+and script work directories and the editor build remain local. Shared storage,
+restart, recovery and replica behavior need their own integration evidence.
+
+## Limits today
+
+- One machine. Each model is written to disk within a second of each change,
+  whole (Main with its history, branches, saved versions), so very long-lived
+  models grow their file; a deployment that outgrows that points the editor at
+  a model server with a Postgres commit store.
+- Sharing is by invitation to an email address on the same server. Someone
+  without an account signs up with that address and confirms it before they
+  can accept.
+- The editor screens that need hosted storage (firm part libraries, stored
+  drawings, linked models (IFC or Revit), code studies, file storage) say in words that
+  they are not available here; the rest of the editor works.
+- The editor's Export IFC, Print set and Issue set show disabled, with the
+  reason as their tooltip, because this app doesn't serve them to the editor.
+  A connected assistant prints and issues sets and exports IFC with a script
+  (`documents.exportModel`, format `"ifc"`); the files land on the model's
+  Files page.
+- Saving a code of record (Manage › Codes) saves it in the model. This app
+  keeps no sign-off log, so there is nobody to tell and no error is shown.
+- Local sign-up leaves the address unconfirmed. When SMTP is enabled, the account holder can request a confirmation link in Settings; otherwise the operator confirms it with `npm run web:confirm-email`.
+- A tool call that was waiting for the person when the server restarted
+  ends; the request stays on the approvals page and lands if approved.
+- The Files page lists printed and issued sets. A single printed sheet or
+  view (`bim_print_sheet_pdf`, `bim_print_view_pdf`) is still kept under the
+  data folder per person with no page to download it: its path doesn't say
+  which model it came from.
+
+## Files
+
+| File | What |
+| --- | --- |
+| `src/server.ts` | Starts the app. |
+| `src/app.ts` | Routes, forms, sessions, sharing, the editor routes and the model server socket. |
+| `src/admin.ts` | Operator commands (`npm run web:reset-password`, `npm run web:confirm-email`). |
+| `src/mailer.ts` | The `Mailer` interface, the fixed plain-text email templates and the SMTP transport (Nodemailer). |
+| `src/config.ts` | The settings above. |
+| `src/db.ts` | Accounts, sessions, models, shares, reset links, agent keys and assistant sign-ins (SQLite). |
+| `src/assistant-auth.ts` | The assistants' sign-in: metadata, registration, PKCE codes, tokens. |
+| `src/assistant-tools.ts` | `/mcp` and `/packs/<family>/mcp`: the bim-mcp tool server hosted per person, with rights and approvals. |
+| `src/assistant-approvals.ts` | Asking the person before a change lands (kept in the database). |
+| `src/script-sandbox.ts` | The sealed script box and its queue. |
+| `src/models.ts` | Serving and saving models (bim-sync's in-memory host, saved whole to one file per model). |
+| `src/model-files.ts` | The `model_files` table: one row per stored file of a model (SQLite; the Postgres side is in `db/migrations/`). |
+| `src/model-file-store.ts` | Where printed and issued sets are stored: writes the row when a set lands, lists earlier sets once, removes a deleted model's sets. |
+| `src/oauth.ts` | "Log in with …" (OAuth 2.1 with PKCE, dynamic registration, UserInfo). |
+| `src/linked-hosts.ts` | Linked hosts: the narrow pass (kept encrypted), the host's list, and assistants' calls sent to the host's tool server. |
+| `src/secrets.ts` | Password hashing, random tokens and their digests. |
+| `src/pages.tsx`, `src/ui.tsx` | The server-rendered pages, drawn with `@permitzip/bim-ui` components and theme. |
+| `styles/app.css` | Tailwind over the same primitives; no colors of its own. |
+| `tsconfig.runtime.json` | What tsx reads to run the app (automatic JSX for server rendering). |
+| `client/entry.tsx` | The editor page: the editor plus the hosted bar and Ask AI. |
+| `client/ai.ts`, `client/settings.ts` | Bring-your-own-AI in the browser. |
+| `public/confirm.js` | The confirm-before-delete script. |
+
+A host may additionally include `comparison` in an authorized `ReviewDetail`.
+It is an opt-in, read-only published projection: a title, summary and up to 32
+named part changes with a rationale and selected placement/parameter fields.
+It contains no private branch, commands, documents or type catalog. The host
+must independently authorize these selected fields for that exact publication,
+recipient, sign-in, firm, model/copy and revision, including on every watch pulse.
+Merely supplying a model ID or an element ID does not authorize publication.
+
+Only a native-preview-capable client sends `previewComparison: true`; sheet-only
+preview requests still refuse comparison geometry and its confirmation.
+When a publication preview includes a comparison, the seller opens the same
+native Before/After view, marked **Publication preview — Not yet published**.
+The preview frames the existing and proposed geometry together, including
+new parts outside the saved model. Returning requires a live 3D canvas and
+geometry for every selected part. The preview continues checking its exact
+scope while that view is open. Returning
+to the named audience enables a separate explicit Publish action; it does not
+publish automatically. A changed preview retires the comparison and consent.
+The publish request includes `includeComparison: true` only for this reviewed
+comparison. Providers must require that explicit flag for sealed model changes,
+so an older client that ignores comparison fields cannot confirm unseen geometry.
+
+The existing editor supplies the surrounding model, type definitions, levels,
+phases and sheets from its normal authorized connection. It overlays only the
+published fields using the existing native proposal/sheet renderer; missing
+context, a changed revision/copy, disconnection or a lost review watch closes
+the comparison. Before/After and Open in model do not apply a proposal or grant
+access to a private branch. Unsupported element kinds are withheld. This path
+does not enable the development proposal queue or its apply/rebase endpoints.

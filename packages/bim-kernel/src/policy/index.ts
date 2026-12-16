@@ -1,0 +1,8 @@
+/** `@permitzip/bim-kernel/policy`: firm design limits (contract 1.10.0). Off the root so the Building Model's first download doesn't carry it. */
+export * from "./design-limits";
+export * from "./check";
+export * from "./findings";
+// Contract 1.11.0: firm lookup tables.
+export * from "./lookup-tables";
+// Spatial containment and routing-zone policy rules.
+export * from "./routing-zones";

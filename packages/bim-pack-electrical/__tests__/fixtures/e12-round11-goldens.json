@@ -1,0 +1,113 @@
+{
+  "comment": "e12: round 11 output (6eccc2969) the move must reproduce byte for byte. Regenerate only on round 11's tree: E12_WRITE_GOLDENS=1.",
+  "goldens": {
+    "catalog.elements": {
+      "sha256": "2de7778e95e5b810e53b7098942c1c57194a941499bc492a778c98f75232f642",
+      "length": 2906
+    },
+    "catalog.log": {
+      "sha256": "7d94bdc8f3023c5eb1b7499f28e25e64c076b63b0df4cf76e3b4214a6f63a1bb",
+      "length": 11045
+    },
+    "catalog.ids": {
+      "sha256": "65b1e3e6ca4fb021491fed9ea5b1144b58ee678707581b50fb1fda8c22870b1d",
+      "length": 96
+    },
+    "catalog.reads": {
+      "sha256": "ee73fd1cfb25f67614a812c12495f86391956569a7b23511e85ada17177694eb",
+      "length": 1704
+    },
+    "one_line.vertical": {
+      "sha256": "c69f3bfc8c742a40f574d84194d43996719c9b8594aa276ece2c7439a2f42624",
+      "length": 16271
+    },
+    "one_line.horizontal": {
+      "sha256": "a44d3a349e46291b7176c952602c6b4f0afc18d662c614aaaf72e3ec3376f86b",
+      "length": 16428
+    },
+    "one_line.reference.v-one-line.evaluated": {
+      "sha256": "8065e93cb5a9a781c7ef102c18d00174087247bdcd512be2dd3d9e1d2a8a76c9",
+      "length": 11243
+    },
+    "one_line.reference.v-one-line.scene": {
+      "sha256": "52f1e3ff64f8d7695401c2e73a361a594d33c8ecbc774dd94626cdb28af8da08",
+      "length": 24346
+    },
+    "one_line.reference.v-one-line-h.evaluated": {
+      "sha256": "0143251516cf2a051a577fa69f86623c4f4618bf64d25b26ceff276f3ce9b39a",
+      "length": 11783
+    },
+    "one_line.reference.v-one-line-h.scene": {
+      "sha256": "1da25ae1128eacc22f5ec7829e47529de0ee7b6c936807b6263488947a139e4b",
+      "length": 26061
+    },
+    "circuits.reference.v-default": {
+      "sha256": "136727d7aa86b244a6c8e7282c7c26be3eff933901a471f96648e9ba0a9c2414",
+      "length": 53976
+    },
+    "circuits.reference.v-arcs": {
+      "sha256": "136727d7aa86b244a6c8e7282c7c26be3eff933901a471f96648e9ba0a9c2414",
+      "length": 53976
+    },
+    "circuits.reference.v-orth": {
+      "sha256": "cb8c9d3128df242573ff39a6a1b2cea17a78866ba4f9153de1145dbb326108c8",
+      "length": 40103
+    },
+    "circuits.reference.v-numbers": {
+      "sha256": "364550f0b773bcf2e04480d522314492d0826057ea67cb2346453a4a8a38cbc5",
+      "length": 50327
+    },
+    "circuits.reference.v-off": {
+      "sha256": "74600e76aed885a109bd9e23cfee6181e7669138da86f66c541534c4f1b77e49",
+      "length": 35208
+    },
+    "plans.fullbim_xs.views": {
+      "sha256": "f5073b9d0b4dab844f1b530eb0b41316fadc05fa949424944e66456a1e4d6920",
+      "length": 169
+    },
+    "plans.fullbim_xs.L01-Z1-view-a-plan": {
+      "sha256": "22a1e01175e5589a52fc55ba5702f42478535a5e60e4aaf5eb27251678b180e6",
+      "length": 1115697
+    },
+    "plans.fullbim_xs.L01-Z1-view-a-rcp": {
+      "sha256": "e64408ec023d7c971cae686434df286978b20993a1c5e57edbe7a2d83d5a6152",
+      "length": 1132185
+    },
+    "plans.fullbim_xs.L01-Z1-view-a-sect": {
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "length": 2
+    },
+    "plans.fullbim_xs.L01-Z1-view-e-plan": {
+      "sha256": "22a1e01175e5589a52fc55ba5702f42478535a5e60e4aaf5eb27251678b180e6",
+      "length": 1115697
+    },
+    "plans.fullbim_xs.L01-Z1-view-fp-plan": {
+      "sha256": "22a1e01175e5589a52fc55ba5702f42478535a5e60e4aaf5eb27251678b180e6",
+      "length": 1115697
+    },
+    "plans.fullbim_xs.L01-Z1-view-m-plan": {
+      "sha256": "22a1e01175e5589a52fc55ba5702f42478535a5e60e4aaf5eb27251678b180e6",
+      "length": 1115697
+    },
+    "plans.fullbim_xs.L01-Z1-view-p-plan": {
+      "sha256": "22a1e01175e5589a52fc55ba5702f42478535a5e60e4aaf5eb27251678b180e6",
+      "length": 1115697
+    },
+    "plans.fullbim_xs.L01-Z1-view-s-plan": {
+      "sha256": "22a1e01175e5589a52fc55ba5702f42478535a5e60e4aaf5eb27251678b180e6",
+      "length": 1115697
+    },
+    "plans.synthetic.v-s": {
+      "sha256": "b840ed01b585aaf3f954e69b375c4d6d5438f1aa5dc0c0a197d00f825b5adb35",
+      "length": 136782
+    },
+    "sections.connection_types": {
+      "sha256": "ead96f0d73425ca4cde285fabeabb590da0222a9fcdaf81dc2d519288583e92e",
+      "length": 866
+    },
+    "sections.loads": {
+      "sha256": "a03b66a1925fe8093453ec3ff42e4f49145fc99d3dcca85fd521efaec5b9f60b",
+      "length": 2210
+    }
+  }
+}

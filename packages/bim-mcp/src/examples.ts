@@ -1,0 +1,161 @@
+import { z } from "zod";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { installFirstPartyAddOns } from "@permitzip/bim-first-party";
+import { createShowcaseDemoModel } from "@permitzip/bim-first-party/seed";
+import { DEFAULT_SETTINGS, elementValues, type ModelState } from "@permitzip/bim-kernel";
+import { scriptReadsSchema } from "@permitzip/bim-library";
+import type { ScriptReport } from "@permitzip/bim-script";
+import { hostDecidedApproval } from "./approvals";
+import { starterModel } from "./cli";
+import { createLocalHost, LOCAL_RUNS_WHERE, startInMemoryModelServer } from "./local";
+import { LOCAL_SCHEMAS } from "./schemas";
+import { createBimToolServer } from "./server";
+
+/**
+ * Runs one script the way an agent does, through the core tools only:
+ * bim_check_output → bim_run_script → bim_apply_output for edits, on an
+ * in-memory model server with the local runner.
+ * `npm run example -- <name>` and the examples test both use it.
+ */
+
+export interface ExampleRun {
+  /** What the script says it did (its approval line). */
+  readonly label: string;
+  readonly steps: number;
+  /** The model after the edits landed. */
+  readonly model: ModelState;
+  /** Elements by kind, for a summary. */
+  readonly kinds: Readonly<Record<string, number>>;
+  /** Results reported by the example during preview. */
+  readonly report?: readonly ScriptReport[];
+}
+
+export class ExampleRunError extends Error {
+  constructor(stage: string, body: unknown) {
+    super(`${stage}: ${typeof body === "string" ? body : JSON.stringify(body).slice(0, 1500)}`);
+    this.name = "ExampleRunError";
+  }
+}
+
+type Body = Record<string, unknown>;
+
+const body = z.record(z.string(), z.unknown());
+
+export async function callCore(client: Client, name: string, args: Body): Promise<Body> {
+  const result = await client.callTool({ name, arguments: args }, undefined, { timeout: 180000 });
+  const first = Array.isArray(result.content) ? result.content[0] : null;
+  if (result.isError || first?.type !== "text") return { status: "refused", message: `${name} refused. Check your model, options and access.` };
+  return first.text.trimStart().startsWith("{") ? body.parse(JSON.parse(first.text)) : { status: "refused", message: first.text };
+}
+
+/** The reads a script declares in its defineScript call (the runner runs a script only with its own reads). */
+export function declaredReads(source: string): unknown {
+  const m = /reads:\s*(\{[^}]*\})/.exec(source);
+  if (!m?.[1]) throw new ExampleRunError("reads", "The script declares no reads ({ levels: true } at least).");
+  const parsed = scriptReadsSchema.safeParse(JSON.parse(m[1].replace(/([{,]\s*)(\w+)\s*:/g, '$1"$2":')));
+  if (!parsed.success) throw new ExampleRunError("reads", "Its reads aren't a script's reads; write them as plain values, e.g. { levels: true }.");
+  return parsed.data;
+}
+
+/**
+ * `start`: "empty" (the default) is a model with nothing in it; "starter" is
+ * the model a person gets when they make a new one (`starterModel`: one level,
+ * "Level 1"), and "showcase" runs against the public demo model.
+ */
+export async function runExample(source: string, options: { readonly repoRoot: string; readonly modelId?: string; readonly start?: "empty" | "starter" | "showcase" }): Promise<ExampleRun> {
+  const modelId = options.modelId ?? "example";
+  const start = options.start === "showcase"
+    ? createShowcaseDemoModel(modelId)
+    : options.start === "starter"
+      ? starterModel(modelId)
+      : { modelId, revision: 0 as ModelState["revision"], elements: {}, connections: [], settings: DEFAULT_SETTINGS };
+  const run = await runScriptThroughCoreTools(start, source, { repoRoot: options.repoRoot, apply: true, acceptReports: true });
+  const reported = run.preview?.status === "reported";
+  if (!run.ok && !reported) throw new ExampleRunError(run.stage, run.stage === "bim_check_output" ? run.checked.findings : run.stage === "bim_run_script" ? run.preview : run.applied);
+  const model = run.model;
+  const kinds: Record<string, number> = {};
+  for (const el of elementValues(model.elements)) kinds[el.kind] = (kinds[el.kind] ?? 0) + 1;
+  const previewReport = Array.isArray(run.preview?.report) ? (run.preview.report as readonly ScriptReport[]) : undefined;
+  return {
+    label: String(run.preview?.label ?? ""),
+    steps: Number(run.preview?.steps ?? 0),
+    model,
+    kinds,
+    ...(previewReport && (reported || previewReport.length > 0) ? { report: previewReport } : {}),
+  };
+}
+
+/** What one script did through the core tools: each tool's answer, and the model after. */
+export interface CoreToolRun {
+  /** True when every stage asked for answered as it should (checked clean, previewed, and saved when `apply`). */
+  readonly ok: boolean;
+  /** The last stage that answered. */
+  readonly stage: "bim_check_output" | "bim_run_script" | "bim_apply_output";
+  readonly checked: Body;
+  readonly preview: Body | null;
+  readonly applied: Body | null;
+  /** The model's head after: the start model unless an apply saved. */
+  readonly model: ModelState;
+}
+
+interface ScriptOptions {
+  apply: boolean;
+  values?: Readonly<Record<string, string | number | boolean>>;
+  acceptReports?: boolean;
+  beforeApply?: () => void;
+}
+
+export async function runConnectedScript(client: Client, model: { model_id: string; project_id?: string }, source: string, options: ScriptOptions): Promise<Omit<CoreToolRun, "model">> {
+  const input = { ...model, script: { source } };
+  const checked = await callCore(client, "bim_check_output", input);
+  if (checked.status === "refused" || (Array.isArray(checked.findings) && checked.findings.length)) {
+    return { ok: false, stage: "bim_check_output", checked, preview: null, applied: null };
+  }
+  const preview = await callCore(client, "bim_run_script", { ...input, values: options.values });
+  const ok = preview.status === "previewed" || (options.acceptReports === true && preview.status === "reported");
+  if (!options.apply || preview.status !== "previewed") return { ok, stage: "bim_run_script", checked, preview, applied: null };
+  const args = z.object({ args: body }).safeParse(preview.apply_with).data?.args;
+  if (!args || args.model_id !== model.model_id || args.branch !== undefined) {
+    return { ok: false, stage: "bim_run_script", checked, preview: { status: "refused", message: "Preview target changed." }, applied: null };
+  }
+  options.beforeApply?.();
+  const applied = await callCore(client, "bim_apply_output", args);
+  return { ok: applied.status === "saved", stage: "bim_apply_output", checked, preview, applied };
+}
+
+/**
+ * Runs one script on `start` the way an agent does, through the core tools
+ * only: bim_check_output → bim_run_script (preview) → bim_apply_output when
+ * `apply`, on an in-memory model server seeded with `start`, with the local
+ * runner. Approval is the caller's: `apply` is the person's own yes (`mutiny run --apply`).
+ * A stage that doesn't answer as it should stops the run; its answer is returned, not thrown.
+ */
+export async function runScriptThroughCoreTools(
+  start: ModelState,
+  source: string,
+  options: ScriptOptions & { readonly repoRoot: string },
+): Promise<CoreToolRun> {
+  const modelId = start.modelId;
+  // The kernel carries no trade: duct, pipe and wire are first-party add-ons, installed before any model is decided.
+  installFirstPartyAddOns();
+  const models = startInMemoryModelServer();
+  const client = new Client({ name: "mutinybim-example", version: "1.0.0" });
+  let host: ReturnType<typeof createLocalHost> | null = null;
+  try {
+    await models.seed(start);
+    host = createLocalHost({ server: models, repoRoot: options.repoRoot });
+    // The local command—not an agent request—chooses whether to send apply.
+    const server = createBimToolServer({ host: { ...host, ...(options.apply ? { approvals: hostDecidedApproval } : {}) }, schemas: LOCAL_SCHEMAS, runsWhere: LOCAL_RUNS_WHERE });
+    const [a, b] = InMemoryTransport.createLinkedPair();
+    await Promise.all([server.connect(b), client.connect(a)]);
+    const run = await runConnectedScript(client, { model_id: modelId }, source, options);
+    const model = run.applied || (run.ok && run.preview?.status === "reported") ? await models.head(modelId) : start;
+    if (!model) throw new ExampleRunError("model", "The model server has no model after the run.");
+    return { ...run, model };
+  } finally {
+    host?.dispose();
+    await client.close();
+    await models.close();
+  }
+}

@@ -1,0 +1,143 @@
+/**
+ * The approval hook: a person decides every edit and every library save
+ * before it lands. A gated tool first re-runs and re-checks what was
+ * previewed, then asks the gate, and lands only on yes.
+ *
+ * Three gates ship:
+ *
+ * - `hostDecidedApproval`: the host's own agent harness asked the person
+ *   before the call reached the tool (an Approve card backed by a durable
+ *   ledger, or the MCP client's own confirmation). The tool never records
+ *   or invents approval state itself.
+ * - `elicitationApproval`: the tool server asks the person directly through
+ *   MCP elicitation, which the client shows to the person and the agent
+ *   cannot answer. A client without elicitation is refused in words.
+ * - `autoApproval`: yes in a local demo on your own computer only
+ *   (`--approve auto`). Script edits that export files still ask.
+ */
+
+/** Bounded linework for an exact, checked edit. Coordinates are normalized for the review canvas. */
+export interface ScriptApprovalPlan {
+  readonly panels: readonly {
+    readonly level: string;
+    readonly before: string;
+    readonly after: string;
+    readonly unchanged: string;
+    /** Inverse canvas transform for a feedback pin. Not rendered or sent to browser clients. */
+    readonly worldBasis?: { readonly centerXmm: number; readonly centerYmm: number; readonly mmPerUnit: number };
+  }[];
+  readonly omitted: number;
+}
+
+export interface ApprovalProposal {
+  readonly tool: string;
+  readonly projectId: string;
+  readonly modelId?: string;
+  /** One line the person reads: what lands and where. */
+  readonly summary: string;
+  readonly tier: "session_allowed" | "ask_every_time";
+  readonly reasons?: readonly string[];
+  /** Checked action identity for hosts that persist an approval for a later retry. */
+  readonly outputEvidence?: {
+    readonly baseRevision: number;
+    readonly previewHash: string;
+    readonly outputHash: string;
+  };
+  /** File effects for the person's confirmation, never download URLs or file paths. */
+  readonly exportDetails?: readonly string[];
+  /** Optional visual evidence from the checked base and result, never supplied by the script. */
+  readonly planReview?: ScriptApprovalPlan;
+  /** Binds a deferred approval to the same pinned preview, even when two previews have the same title and counts. */
+  readonly previewBinding?: string;
+  /** Existing approval gate retry binding for an exact, staged model action. */
+  readonly reviewedActionReceipt?: string;
+}
+
+/** Human feedback about the exact output they returned without approval. An optional pin gives the plan review coordinates and its approximate point in model millimetres. */
+export interface ScriptReviewFeedback {
+  readonly approval_id: string;
+  readonly model_id: string;
+  readonly base_revision: number;
+  readonly note: string;
+  readonly pin?: { readonly panel: number; readonly level: string; readonly x: number; readonly y: number; readonly model_mm?: { readonly x: number; readonly y: number } };
+}
+
+export type ApprovalDecision = { readonly approved: true; readonly by: string } | { readonly approved: false; readonly message: string; readonly reviewFeedback?: ScriptReviewFeedback };
+
+/** What the tool server can do to reach the person during a call. */
+export interface ApprovalIo {
+  /** Ask the person yes or no through the client; "unsupported" when the client can't ask. */
+  confirm(message: string): Promise<"approved" | "declined" | "unsupported">;
+}
+
+export interface ApprovalGate {
+  /** Shown in the server's description of itself. */
+  readonly mode: "host_decided" | "elicitation" | "auto";
+  /** When true, approvals are bound to the exact previewed base_revision (e.g. deferred retry approvals), so advancing HEAD returns stale_preview instead of rebasing disjoint previews. */
+  readonly pinBaseRevision?: boolean;
+  decide(extra: unknown, proposal: ApprovalProposal, io: ApprovalIo): Promise<ApprovalDecision>;
+}
+
+export const hostDecidedApproval: ApprovalGate = {
+  mode: "host_decided",
+  async decide() {
+    return { approved: true, by: "host" };
+  },
+};
+
+export const ELICITATION_UNSUPPORTED =
+  "Not applied: your agent client can't ask you to approve this change (it doesn't support MCP elicitation). Use a client that does, or restart the server with --approve auto for a local demo where every change lands without asking.";
+
+export function elicitationApproval(): ApprovalGate {
+  return {
+    mode: "elicitation",
+    async decide(_extra, proposal, io) {
+      const lines = [proposal.summary, ...(proposal.reasons ?? []), ...(proposal.exportDetails ?? [])].join("\n");
+      let answer: Awaited<ReturnType<ApprovalIo["confirm"]>>;
+      try {
+        answer = await io.confirm(`MutinyBIM wants to ${lines}\nApprove?`);
+      } catch (err) {
+        console.error("[bim-mcp] asking the person to approve failed", { tool: proposal.tool, err });
+        return { approved: false, message: `Not applied: asking you to approve failed (${err instanceof Error ? err.message : String(err)}). Nothing changed.` };
+      }
+      if (answer === "approved") return { approved: true, by: "person" };
+      if (answer === "unsupported") return { approved: false, message: proposal.exportDetails?.length
+        ? "Not applied: exporting files from a script with changes requires explicit approval. Use an agent client with MCP elicitation. Nothing changed."
+        : ELICITATION_UNSUPPORTED };
+      return { approved: false, message: "Not applied: you declined it. Nothing changed." };
+    },
+  };
+}
+
+export const AUTO_APPROVAL_NOTE = "Landed without asking: this server runs with --approve auto (a local demo).";
+
+export const autoApproval: ApprovalGate = {
+  mode: "auto",
+  async decide() {
+    return { approved: true, by: "auto" };
+  },
+};
+
+const APPROVE_SCHEMA = { type: "object" as const, properties: { approve: { type: "boolean" as const, title: "Approve", description: "Land this change" } }, required: ["approve"] };
+
+/**
+ * How a tool reaches the person from inside a call when it has only the
+ * request (MCP elicitation over the request's own channel). A client that
+ * can't ask answers "unsupported".
+ */
+export function approvalIoFromRequest(extra: unknown): ApprovalIo {
+  return {
+    async confirm(message) {
+      const send = typeof extra === "object" && extra !== null && "sendRequest" in extra ? (extra as { sendRequest: unknown }).sendRequest : undefined;
+      if (typeof send !== "function") return "unsupported";
+      const { ElicitResultSchema } = await import("@modelcontextprotocol/sdk/types.js");
+      try {
+        const answer = await (send as (r: unknown, s: typeof ElicitResultSchema) => Promise<{ action: string; content?: Record<string, unknown> }>)({ method: "elicitation/create", params: { message, requestedSchema: APPROVE_SCHEMA } }, ElicitResultSchema);
+        return answer.action === "accept" && answer.content?.approve === true ? "approved" : "declined";
+      } catch (err) {
+        if (err instanceof Error && /elicitation/i.test(err.message)) return "unsupported";
+        throw err;
+      }
+    },
+  };
+}
