@@ -136,13 +136,10 @@ export function CotesBaie({ viewer, model, elementId, submit, hint }: CotesBaieP
   const a0 = el.offset - el.width / 2
   const a1 = el.offset + el.width / 2
 
-  // La ligne de cote passe côté intérieur : du côté où se trouve le centre des murs.
-  const centre = murs.reduce((s, m) => ({ x: s.x + (m.start.x + m.end.x) / 2 / murs.length, y: s.y + (m.start.y + m.end.y) / 2 / murs.length }), { x: 0, y: 0 })
-  const n0 = { x: -u.y, y: u.x }
-  const vers = (centre.x - el.position.x) * n0.x + (centre.y - el.position.y) * n0.y
-  const n = vers >= 0 ? n0 : { x: -n0.x, y: -n0.y }
-  const decal = host.thickness / 2 + 350
-
+  // Les cotes se mettent du côté opposé au débattement de la porte, pour ne pas croiser l'arc.
+  // (Le battant s'ouvre du côté n0 × host.side, n0 étant la normale à gauche du sens du mur.)
+  const cote = el.values?.['host.side'] === -1 ? -1 : 1
+  const n = { x: u.y * cote, y: -u.x * cote }
   const cotes: Cote[] = [
     { cle: 'gauche', a: debut, b: a0, valeur: a0 - debut, modifiable: true },
     { cle: 'largeur', a: a0, b: a1, valeur: el.width, modifiable: false },
@@ -171,33 +168,54 @@ export function CotesBaie({ viewer, model, elementId, submit, hint }: CotesBaieP
 
   const traits: ReactElement[] = []
   const etiquettes: ReactElement[] = []
+  // Tout se règle en pixels à l'écran : la cote reste à la même distance du mur quel que soit le zoom.
+  const ECART = 30
+  const fa = ecran(0, host.thickness / 2)
+  const fb = ecran(longueur, host.thickness / 2)
+  const fn = ecran(0, host.thickness / 2 + 1000)
+  if (!fa || !fb || !fn) return null
+  const lt = Math.hypot(fb.x - fa.x, fb.y - fa.y)
+  if (lt < 1) return null
+  const tx = (fb.x - fa.x) / lt
+  const ty = (fb.y - fa.y) / lt
+  // Normale à l'écran, tournée vers le côté des cotes.
+  let sxBase = -ty
+  let syBase = tx
+  if ((fn.x - fa.x) * sxBase + (fn.y - fa.y) * syBase < 0) {
+    sxBase = -sxBase
+    syBase = -syBase
+  }
+  const W = cadre.current?.clientWidth ?? 0
+  const H = cadre.current?.clientHeight ?? 0
   for (const c of cotes) {
     if (c.valeur <= 0.5) continue
-    const pa = ecran(c.a, decal)
-    const pb = ecran(c.b, decal)
-    const ra = ecran(c.a, host.thickness / 2)
-    const rb = ecran(c.b, host.thickness / 2)
-    if (!pa || !pb || !ra || !rb) continue
+    // La largeur se cote de l'autre côté du mur, dans le débattement, loin du repère de la porte.
+    const face = c.cle === 'largeur' ? -1 : 1
+    const ra = ecran(c.a, (face * host.thickness) / 2)
+    const rb = ecran(c.b, (face * host.thickness) / 2)
+    if (!ra || !rb) continue
+    const sx = sxBase * face
+    const sy = syBase * face
+    const ecart = c.cle === 'largeur' ? 20 : ECART
+    const pa = { x: ra.x + sx * ecart, y: ra.y + sy * ecart }
+    const pb = { x: rb.x + sx * ecart, y: rb.y + sy * ecart }
     const lg = Math.hypot(pb.x - pa.x, pb.y - pa.y)
-    if (lg < 6) continue
-    const tx = (pb.x - pa.x) / lg
-    const ty = (pb.y - pa.y) / lg
-    const coche = (p: P) => `M${p.x - 5 * (tx - ty)},${p.y - 5 * (ty + tx)} L${p.x + 5 * (tx - ty)},${p.y + 5 * (ty + tx)}`
+    if (lg < 4) continue
+    const coche = (p: P) => `M${p.x - 5 * (tx + sx)},${p.y - 5 * (ty + sy)} L${p.x + 5 * (tx + sx)},${p.y + 5 * (ty + sy)}`
+    const rappel = (r: P) => `M${r.x + sx * 4},${r.y + sy * 4} L${r.x + sx * (ecart + 7)},${r.y + sy * (ecart + 7)}`
     traits.push(
       <g key={c.cle}>
-        <path d={`M${ra.x},${ra.y} L${pa.x + (pa.x - ra.x) * 0.15},${pa.y + (pa.y - ra.y) * 0.15} M${rb.x},${rb.y} L${pb.x + (pb.x - rb.x) * 0.15},${pb.y + (pb.y - rb.y) * 0.15}`} stroke="currentColor" strokeWidth={0.8} opacity={0.55} />
-        <path d={`M${pa.x},${pa.y} L${pb.x},${pb.y}`} stroke="currentColor" strokeWidth={1} />
-        <path d={`${coche(pa)} ${coche(pb)}`} stroke="currentColor" strokeWidth={1.4} />
+        <path d={`${rappel(ra)} ${rappel(rb)}`} stroke="currentColor" strokeWidth={1} opacity={0.5} />
+        <path d={`M${pa.x},${pa.y} L${pb.x},${pb.y}`} stroke="currentColor" strokeWidth={1.25} />
+        <path d={`${coche(pa)} ${coche(pb)}`} stroke="currentColor" strokeWidth={2} strokeLinecap="round" />
       </g>,
     )
-    // L'étiquette se met au milieu de la partie visible de la cote, jamais hors du plan.
-    const W = cadre.current?.clientWidth ?? 0
-    const H = cadre.current?.clientHeight ?? 0
+    // L'étiquette se met au milieu de la partie visible de la cote ; si la cote est trop courte
+    // pour la contenir, elle sort au-delà de son extrémité extérieure.
     let t0 = 0
     let t1 = 1
     if (W > 0 && H > 0) {
-      const bord = 36
-      for (const [p0, d, lo, hi] of [[pa.x, pb.x - pa.x, bord, W - bord], [pa.y, pb.y - pa.y, 14, H - 14]] as const) {
+      for (const [p0, d, lo, hi] of [[pa.x, pb.x - pa.x, 44, W - 44], [pa.y, pb.y - pa.y, 16, H - 16]] as const) {
         if (Math.abs(d) < 1e-9) {
           if (p0 < lo || p0 > hi) t1 = -1
           continue
@@ -210,7 +228,16 @@ export function CotesBaie({ viewer, model, elementId, submit, hint }: CotesBaieP
     }
     if (t1 < t0) continue
     const tm = (t0 + t1) / 2
-    const m = { x: pa.x + (pb.x - pa.x) * tm, y: pa.y + (pb.y - pa.y) * tm }
+    let m = { x: pa.x + (pb.x - pa.x) * tm, y: pa.y + (pb.y - pa.y) * tm }
+    const visible = lg * (t1 - t0)
+    if (visible < 70) {
+      if (c.cle === 'largeur') m = { x: m.x + sx * 20, y: m.y + sy * 20 }
+      else {
+        const bout = c.cle === 'gauche' ? pa : pb
+        const sens = c.cle === 'gauche' ? -1 : 1
+        m = { x: bout.x + tx * sens * 40, y: bout.y + ty * sens * 40 }
+      }
+    }
     const ouvert = edition?.cle === c.cle
     etiquettes.push(
       ouvert ? (
@@ -218,7 +245,7 @@ export function CotesBaie({ viewer, model, elementId, submit, hint }: CotesBaieP
           key={c.cle}
           ref={champ}
           aria-label={c.cle === 'gauche' ? 'Retour gauche' : 'Retour droit'}
-          className="pointer-events-auto absolute h-7 w-20 -translate-x-1/2 -translate-y-1/2 rounded border border-primary bg-background px-1.5 text-center text-xs tabular-nums shadow-sm outline-none"
+          className="pointer-events-auto absolute h-8 w-24 -translate-x-1/2 -translate-y-1/2 rounded-md border-2 border-primary bg-background px-2 text-center text-sm font-semibold tabular-nums shadow-md outline-none"
           style={{ left: m.x, top: m.y }}
           value={edition.texte}
           onChange={(e) => setEdition({ cle: c.cle, texte: e.target.value })}
@@ -235,9 +262,11 @@ export function CotesBaie({ viewer, model, elementId, submit, hint }: CotesBaieP
           key={c.cle}
           type="button"
           disabled={!c.modifiable}
-          title={c.modifiable ? 'Cliquez pour modifier ce retour' : 'Largeur de la baie'}
-          className={`absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded px-1.5 py-0.5 text-xs tabular-nums ${
-            c.modifiable ? 'pointer-events-auto cursor-pointer bg-background/90 font-semibold text-foreground ring-1 ring-border hover:ring-primary' : 'pointer-events-none bg-background/80 text-muted-foreground'
+          title={c.modifiable ? 'Cliquez pour taper une autre valeur' : 'Largeur de la baie'}
+          className={`absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-md px-2 py-0.5 text-[13px] leading-5 tabular-nums shadow-sm ${
+            c.modifiable
+              ? 'pointer-events-auto cursor-pointer border border-foreground/25 bg-background font-semibold text-foreground hover:border-primary hover:bg-primary hover:text-primary-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary'
+              : 'pointer-events-none border border-transparent bg-muted font-medium text-muted-foreground'
           }`}
           style={{ left: m.x, top: m.y }}
           onPointerDown={(e) => e.stopPropagation()}
@@ -251,7 +280,7 @@ export function CotesBaie({ viewer, model, elementId, submit, hint }: CotesBaieP
   if (traits.length === 0) return null
   return (
     <div ref={cadre} className="pointer-events-none absolute inset-0 overflow-hidden" data-testid="jumo-cotes-baie">
-      <svg className="absolute inset-0 size-full overflow-hidden text-foreground" aria-hidden fill="none">
+      <svg className="absolute inset-0 size-full overflow-hidden text-foreground/80" aria-hidden fill="none">
         {traits}
       </svg>
       {etiquettes}
